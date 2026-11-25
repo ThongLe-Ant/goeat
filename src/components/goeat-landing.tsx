@@ -38,6 +38,7 @@ import {
   GuideRails,
   HEADING_STYLE,
   PLANS,
+  PLAN_ADDONS,
   RailMarks,
   SoftGlow,
   TryDemoBand,
@@ -771,8 +772,8 @@ export function GoEatLandingPage() {
                   Thêm căn-tin nội bộ:
                 </b>
                 đặt trước đồ ăn thêm, trả bằng mã QR.
-                <span className="sysdark:bg-[#1E3A8A] rounded-full bg-[#0B1220] px-2 py-0.5 text-xs font-semibold text-white">
-                  Gói Enterprise
+                <span className="sysdark:bg-[#1E3A8A] rounded-full bg-[#0B1220] px-2.5 py-0.5 text-xs font-semibold text-white">
+                  Add-on +500k · Có sẵn Enterprise
                 </span>
               </p>
             </div>
@@ -796,9 +797,10 @@ export function GoEatLandingPage() {
                   Biểu phí theo quy mô nhà máy &amp; đơn vị thầu bếp
                 </h2>
                 <p className="sysdark:text-[#A3AAB8] mt-2.5 text-sm leading-relaxed text-[#4B5565] sm:text-base">
-                  Mỗi doanh nghiệp vận hành trên cơ sở dữ liệu độc lập · Miễn
-                  phí 100% chi phí khởi tạo ban đầu và cấp tài khoản dùng thử 7
-                  ngày trước khi ký hợp đồng.
+                  Mỗi doanh nghiệp vận hành trên cơ sở dữ liệu độc lập · Thanh
+                  toán theo kỳ 6 hoặc 12 tháng · Tận dụng thẻ từ RFID/Mifare
+                  đang dùng (kiểm tra tương thích thẻ miễn phí trước triển khai)
+                  và dùng thử 7 ngày trước khi ký.
                 </p>
               </div>
 
@@ -958,15 +960,53 @@ export function GoEatLandingPage() {
                 })}
               </div>
 
-              {/* Khung hiệu quả chi phí (ROI) & Hồ sơ giải pháp trình ký */}
-              <div className="sysdark:border-[#1F232A] sysdark:bg-[#0E1014] mt-8 flex flex-col justify-between gap-4 rounded-xl border border-[#E3E7EE] bg-[#F7F9FC] p-5 sm:p-6 lg:flex-row lg:items-center">
+              {/* Phân hệ cộng thêm linh hoạt (Add-on) & Điều kiện triển khai */}
+              <div className="sysdark:border-[#1F232A] sysdark:bg-[#0E1014] mt-8 rounded-xl border border-[#E3E7EE] bg-[#F7F9FC] p-5 sm:p-6">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="sysdark:text-[#6EA8FF] font-mono text-xs font-semibold tracking-[0.06em] text-[#1D4ED8] uppercase">
+                    Phân hệ &amp; dịch vụ cộng thêm linh hoạt (Add-on)
+                  </p>
+                  <span className="sysdark:text-[#8B93A3] font-mono text-xs text-[#5B6475]">
+                    Thanh toán kỳ 6 / 12 tháng · Kiểm tra tương thích thẻ miễn
+                    phí
+                  </span>
+                </div>
+                <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+                  {PLAN_ADDONS.map((addon) => (
+                    <div
+                      key={addon.name}
+                      className="sysdark:border-[#262B33] sysdark:bg-[#111317] rounded-lg border border-[#DCE4F0] bg-white p-4"
+                    >
+                      <p className="sysdark:text-[#F5F7FA] text-sm font-semibold text-[#0B1220]">
+                        {addon.name}
+                      </p>
+                      <p className="tnum sysdark:text-[#6EA8FF] mt-1 font-mono text-sm font-bold text-[#1D4ED8]">
+                        {addon.price}
+                      </p>
+                      <p className="sysdark:text-[#A3AAB8] mt-1.5 text-xs leading-relaxed text-[#4B5565]">
+                        {addon.detail}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                <p className="sysdark:text-[#8B93A3] mt-4 text-xs leading-relaxed text-[#5B6475]">
+                  Phạm vi miễn phí khởi tạo gồm nhập danh sách nhân sự ban đầu,
+                  cấu hình ca/thực đơn, kiểm tra đầu đọc thẻ USB và 1 buổi hướng
+                  dẫn HCNS + quầy bếp. Chi phí thiết bị phần cứng (nếu nhà máy
+                  chưa có sẵn đầu đọc USB / màn hình) được tách minh bạch theo
+                  nhu cầu thực tế.
+                </p>
+              </div>
+
+              {/* Khung minh hoạ hiệu quả chi phí (ROI) & Hồ sơ giải pháp trình ký */}
+              <div className="sysdark:border-[#1F232A] sysdark:bg-[#0E1014] mt-4 flex flex-col justify-between gap-4 rounded-xl border border-[#E3E7EE] bg-[#F7F9FC] p-5 sm:p-6 lg:flex-row lg:items-center">
                 <p className="tnum sysdark:text-[#C9CED8] text-sm leading-relaxed text-[#1F2937]">
                   <b className="sysdark:text-white font-semibold text-[#0B1220]">
-                    Hiệu quả thu hồi vốn:{" "}
+                    Ví dụ minh hoạ hiệu quả:{" "}
                   </b>
-                  Chỉ cần chặn thất thoát 10–15 suất ăn ảo mỗi ngày, nhà máy đã
-                  tiết kiệm 7–10 triệu đồng/tháng — vượt xa chi phí vận hành hệ
-                  thống.
+                  Với đơn giá 25.000đ–35.000đ/suất, giảm được 10–15 suất báo dư
+                  trước giờ chốt mỗi ngày giúp nhà máy tiết kiệm khoảng 7–10
+                  triệu đồng/tháng tuỳ cơ chế hợp đồng thầu bếp.
                 </p>
                 <Link
                   href={BROCHURE_HREF}

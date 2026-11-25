@@ -231,18 +231,18 @@ export const PLANS = [
   {
     id: "standard",
     name: "Standard",
-    scaleTag: "Dưới 300 nhân sự · 1 bếp / 1–2 quầy",
+    scaleTag: "Gợi ý < 300 nhân sự · 1 bếp · 1–2 quầy · 1–2 ca",
     listPrice: "1.500.000đ",
     price: "1.000.000đ",
     unit: "/tháng",
     setupBonus:
-      "Miễn phí khởi tạo danh sách nhân sự & hướng dẫn quầy phát cơm (2.000.000đ)",
-    note: "Chuẩn hóa đặt món tuần, tự chốt số báo bếp & quẹt thẻ chống nhận trùng.",
+      "Miễn phí khởi tạo DS nhân sự ban đầu, test đầu đọc thẻ & 1 buổi hướng dẫn (2.000.000đ)",
+    note: "Chuẩn hoá đặt món tuần, chốt số báo bếp, quẹt thẻ chống trùng & ghi ngoại lệ cơ bản.",
     items: [
-      "Chọn món theo tuần trên điện thoại & đặt thay",
-      "Tự chốt số suất báo bếp tách mặn, chay, thay thế",
-      "Quẹt thẻ nhận cơm tại quầy, chặn nhận trùng",
-      "Báo cáo suất ăn theo ngày, ca & xuất Excel A4",
+      "Chọn món theo tuần trên điện thoại & quản lý đặt thay",
+      "Tự chốt số suất báo bếp tách mặn, chay, món thay thế",
+      "Quẹt thẻ nhận cơm, chặn nhận trùng & ghi ngoại lệ cơ bản",
+      "Báo cáo suất ăn theo ngày, ca & xuất Excel A4 tiêu chuẩn",
     ],
     cta: "Dùng thử 7 ngày",
     tone: "plain",
@@ -250,18 +250,18 @@ export const PLANS = [
   {
     id: "professional",
     name: "Professional",
-    scaleTag: "300 – 1.000 nhân sự · Nhà máy KCN / FDI",
+    scaleTag: "Gợi ý 300 – 1.000 nhân sự · Đa ca / Ca đêm · Nhiều quầy",
     listPrice: "3.500.000đ",
     price: "2.500.000đ",
     unit: "/tháng",
     setupBonus:
-      "Miễn phí cấu hình ca gãy/ca đêm, mẫu đối soát riêng & đào tạo quầy (4.500.000đ)",
-    note: "Kiểm soát toàn diện nhiều ca ăn, thẻ tạm quên thẻ, khách & suất tăng ca.",
+      "Miễn phí cấu hình ca gãy/ca đêm, mẫu đối soát A4 riêng & đào tạo quầy (4.500.000đ)",
+    note: "Kiểm soát toàn diện nhiều ca ăn, thẻ tạm xoay vòng, tăng ca & đối soát theo Cost Center.",
     items: [
       "Toàn bộ nghiệp vụ gói Standard",
-      "Cấu hình ca gãy, ca đêm, giờ chốt riêng & nhập tăng ca",
-      "Cấp thẻ tạm quên thẻ, phát ngoại lệ người mới & khách",
-      "Mẫu biên bản đối soát cuối kỳ theo biểu mẫu nhà máy",
+      "Cấu hình ca gãy, ca đêm, giờ chốt riêng & duyệt tăng ca sau chốt",
+      "Cấp thẻ tạm xoay vòng quên thẻ, tách suất khách & nhân viên mới",
+      "Tách Cost Center & tuỳ biến mẫu biên bản đối soát A4 nhà máy",
     ],
     cta: "Nhận báo giá & Demo",
     tone: "featured",
@@ -269,21 +269,42 @@ export const PLANS = [
   {
     id: "enterprise",
     name: "Enterprise",
-    scaleTag: "Trên 1.000 nhân sự · Đa nhà máy / Thầu bếp",
+    scaleTag: "Gợi ý > 1.000 nhân sự · Đa nhà máy / Chuỗi thầu bếp",
     listPrice: "",
     price: "Từ 4.900.000đ",
     unit: "/tháng",
     setupBonus:
-      "Máy chủ độc lập · Tích hợp API Máy chấm công / HRM & Căn-tin VietQR",
-    note: "Đồng bộ tự động danh sách đi làm mỗi ngày, Kiosk xưởng & Căn-tin QR.",
+      "Máy chủ riêng · Tích hợp API Máy chấm công / HRM & Căn-tin VietQR",
+    note: "Đồng bộ tự động danh sách đi làm mỗi ngày, Kiosk xưởng & vận hành đa nhà máy.",
     items: [
       "Toàn bộ nghiệp vụ gói Professional",
       "Tích hợp API máy chấm công & phần mềm nhân sự (HRM)",
-      "Căn-tin nội bộ đặt trước & thanh toán mã VietQR",
+      "Đã gồm phân hệ Căn-tin nội bộ đặt trước & thanh toán VietQR",
       "Kiosk cảm ứng tại xưởng · Quản trị đa nhà máy / nhiều bếp",
     ],
     cta: "Liên hệ khảo sát",
     tone: "dark",
+  },
+] as const
+
+export const PLAN_ADDONS = [
+  {
+    name: "Thêm phân hệ Căn-tin nội bộ & VietQR",
+    price: "+500.000đ/tháng",
+    detail:
+      "Bật lẻ ngay từ gói Standard hoặc Professional: đặt trước điểm tâm theo khung giờ và tự động khớp đơn chuyển khoản VietQR.",
+  },
+  {
+    name: "Tích hợp API Máy chấm công / HRM & Kiosk xưởng",
+    price: "Theo khảo sát hạ tầng",
+    detail:
+      "Kết nối đồng bộ danh sách nhân sự, ca làm việc hoặc lắp màn hình Kiosk tại xưởng phù hợp kiến trúc IT sẵn có.",
+  },
+  {
+    name: "Gói hỗ trợ kỹ thuật ngoài giờ (SLA ca đêm)",
+    price: "Tuỳ chọn bổ sung",
+    detail:
+      "Bố trí đầu mối kỹ thuật trực xử lý sự cố ngoài giờ hành chính cho nhà máy chạy 3 ca liên tục.",
   },
 ] as const
 
@@ -294,11 +315,11 @@ export const PLAN_MATRIX: ReadonlyArray<{
   cells: ReadonlyArray<boolean | string>
 }> = [
   {
-    label: "Quy mô vận hành khuyến nghị",
+    label: "Quy mô & độ phức tạp vận hành gợi ý",
     cells: [
-      "Dưới 300 nhân sự",
-      "300 – 1.000 nhân sự",
-      "Trên 1.000 nhân sự / Đa bếp",
+      "< 300 nhân sự · 1–2 ca",
+      "300 – 1.000 nhân sự · Đa ca",
+      "> 1.000 nhân sự / Đa bếp",
     ],
   },
   {
@@ -310,39 +331,35 @@ export const PLAN_MATRIX: ReadonlyArray<{
     cells: [true, true, true],
   },
   {
-    label: "Quẹt thẻ nhân viên nhận cơm (< 0,5s), chặn nhận trùng trong ca",
+    label: "Quẹt thẻ nhân viên nhận cơm (< 0,5s đọc thẻ), chặn nhận trùng",
     cells: [true, true, true],
   },
   {
-    label: "Báo cáo suất ăn theo ngày, ca & xuất Excel A4 tiêu chuẩn",
+    label: "Ghi nhận ngoại lệ cơ bản (quên thẻ, người mới có lý do & nhật ký)",
     cells: [true, true, true],
   },
   {
     label:
-      "Cấu hình ca gãy, ca đêm, giờ chốt riêng & nhập suất phát sinh tăng ca",
+      "Cấu hình ca gãy, ca đêm, giờ chốt riêng & duyệt suất phát sinh tăng ca",
     cells: ["Ca cơ bản", true, true],
   },
   {
-    label: "Cấp thẻ tạm quên thẻ, phát ngoại lệ người mới & khách có ghi lý do",
-    cells: ["Phát tay cơ bản", true, true],
-  },
-  {
     label:
-      "Tuỳ biến mẫu biên bản đối soát cuối kỳ HCNS – Kế toán – Nhà thầu bếp",
+      "Cấp thẻ tạm xoay vòng, tách Cost Center & mẫu biên bản đối soát A4 riêng",
     cells: [false, true, true],
   },
   {
     label:
       "Căn-tin nội bộ đặt trước theo khung giờ & thanh toán tự động VietQR",
-    cells: [false, false, true],
+    cells: ["Add-on +500k", "Add-on +500k", true],
   },
   {
     label: "Kết nối API hai chiều với Máy chấm công / phần mềm nhân sự (HRM)",
-    cells: [false, false, true],
+    cells: ["Theo khảo sát", "Theo khảo sát", true],
   },
   {
     label: "Màn hình Kiosk cảm ứng tại xưởng & quản trị đa nhà máy / nhiều bếp",
-    cells: [false, false, true],
+    cells: [false, "Theo khảo sát", true],
   },
   {
     label: "Hạ tầng dữ liệu & tài khoản dùng thử miễn phí 7 ngày",
@@ -529,7 +546,7 @@ export const FAQ = [
   },
   {
     q: "Biểu phí GoEat tính theo quy mô nhân sự như thế nào?",
-    a: "GoEat có 3 gói rõ ràng: gói Standard 1.000.000đ/tháng (niêm yết 1.500.000đ, dưới 300 nhân sự), gói Professional 2.500.000đ/tháng (niêm yết 3.500.000đ, từ 300 – 1.000 nhân sự) và gói Enterprise từ 4.900.000đ/tháng cho nhà máy trên 1.000 nhân sự hoặc chuỗi thầu bếp đa điểm. Hiện các gói được miễn phí 100% chi phí khởi tạo và đào tạo ban đầu (từ 2.000.000đ đến 4.500.000đ).",
+    a: "GoEat có 3 gói nền theo quy mô & độ phức tạp vận hành (thanh toán theo kỳ 6 hoặc 12 tháng): Standard 1.000.000đ/tháng (niêm yết 1.500.000đ, gợi ý dưới 300 nhân sự, 1–2 ca, đã gồm ghi nhận ngoại lệ cơ bản), Professional 2.500.000đ/tháng (niêm yết 3.500.000đ, gợi ý 300–1.000 nhân sự, đa ca/ca đêm, thẻ tạm xoay vòng & mẫu biên bản A4 riêng) và Enterprise từ 4.900.000đ/tháng cho nhà máy trên 1.000 nhân sự hoặc chuỗi thầu bếp đa điểm. Riêng phân hệ Căn-tin nội bộ VietQR có thể bật lẻ (+500.000đ/tháng) ngay từ gói Standard hoặc Professional. Các gói đều được miễn phí khởi tạo danh sách ban đầu, kiểm tra tương thích thẻ RFID/Mifare và 1 buổi đào tạo.",
   },
   {
     q: "Làm sao để dùng thử và lấy tài liệu trình Ban Giám đốc?",

@@ -14,6 +14,7 @@ import {
   GuideRails,
   HEADING_STYLE,
   PLANS,
+  PLAN_ADDONS,
   PLAN_MATRIX,
   RailMarks,
 } from "./goeat-shared"
@@ -90,7 +91,7 @@ const INFRA_SECURITY = [
     points: [
       "Vận hành trên Web Cloud tốc độ cao hoặc máy chủ riêng (On-premise / VPS độc lập ở gói Enterprise).",
       "Mỗi làn phát cơm chỉ cần 1 màn hình/máy tính bảng và 1 đầu đọc thẻ từ USB (RFID 125KHz / Mifare 13.56MHz).",
-      "Đọc trực tiếp mã thẻ nhân viên hiện hữu của nhà máy mà không phải phát hành lại thẻ mới.",
+      "Kiểm tra tương thích mã UID miễn phí để tận dụng thẻ nhân viên hiện hữu của nhà máy mà không phải phát hành lại thẻ mới.",
     ],
   },
   {
@@ -479,11 +480,29 @@ export function GoEatBrochurePage() {
               </table>
             </div>
 
+            {/* Phân hệ cộng thêm linh hoạt */}
+            <div className="sysdark:border-[#1F232A] sysdark:bg-[#0E1014] mt-4 grid grid-cols-1 gap-3 rounded-lg border border-[#D6DCE6] bg-[#F7F9FC] p-4 md:grid-cols-3 print:grid-cols-3 print:bg-[#F7F9FC] print:p-3">
+              {PLAN_ADDONS.map((addon) => (
+                <div key={addon.name} className="goeat-avoid-break">
+                  <p className="sysdark:text-[#F5F7FA] text-xs font-semibold text-[#0B1220]">
+                    {addon.name}
+                  </p>
+                  <p className="tnum sysdark:text-[#6EA8FF] mt-0.5 font-mono text-xs font-bold text-[#1D4ED8]">
+                    {addon.price}
+                  </p>
+                  <p className="sysdark:text-[#A3AAB8] mt-1 text-[11px] leading-snug text-[#4B5565]">
+                    {addon.detail}
+                  </p>
+                </div>
+              ))}
+            </div>
+
             <p className="tnum sysdark:border-[#1E3A8A] sysdark:bg-[#16203A]/50 sysdark:text-[#BFDBFE] mt-3 rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2.5 text-xs leading-relaxed text-[#1E3A8A] print:py-2">
-              <b>Đánh giá hiệu quả đầu tư (ROI):</b> Chỉ cần chặn thất thoát
-              10–15 suất ăn ảo mỗi ngày (đơn giá 25.000đ–35.000đ/suất), nhà máy
-              đã tiết kiệm 7–10 triệu đồng/tháng — vượt xa chi phí vận hành hệ
-              thống.
+              <b>Ví dụ minh hoạ hiệu quả (ROI):</b> Với đơn giá
+              25.000đ–35.000đ/suất, giảm được 10–15 suất báo dư trước giờ chốt
+              mỗi ngày giúp nhà máy tiết kiệm khoảng 7–10 triệu đồng/tháng (tuỳ
+              điều khoản hợp đồng thầu bếp). Chi phí phần cứng đầu đọc thẻ tách
+              riêng theo thực tế nếu nhà máy chưa có sẵn.
             </p>
           </div>
         </section>
