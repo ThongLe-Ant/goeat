@@ -5,6 +5,7 @@ import { ArrowRight, Check, Copy, KeyRound, Loader2 } from "lucide-react"
 
 import { DEMO_ACCOUNTS_API, DEMO_LOGIN_URL, DEMO_SIGN_IN_URL } from "./demo-url"
 import { trackGoEatDemoLead } from "./goeat-analytics"
+import { CONTACT } from "./goeat-shared"
 
 /* ============================================================================
  * Form "Nhận tài khoản demo": khách nhập email → bản demo cấp một tài khoản
@@ -182,6 +183,26 @@ export function GoEatDemoSignup() {
             Hoặc tự đăng nhập tại demo.goeat.vn
           </a>
         </form>
+
+        <div className="sysdark:border-[#1F232A] sysdark:bg-[#0E1014] mt-6 rounded-xl border border-[#DCE4F0] bg-[#F7F9FC] p-4">
+          <p className="sysdark:text-[#F5F7FA] text-sm font-semibold text-[#0B1220]">
+            Muốn rà nhanh 1 ca ăn thực tế của nhà máy (15 phút)?
+          </p>
+          <p className="sysdark:text-[#A3ABB8] mt-1 text-xs leading-relaxed text-[#4B5565]">
+            Ngoài tự khám phá dữ liệu mẫu, đội kỹ thuật có thể đi cùng HCNS / Kế
+            toán kiểm tra chuẩn thẻ nhân viên đang dùng, luồng quên thẻ và cách
+            chốt biên bản đối soát với nhà thầu bếp.
+          </p>
+          <a
+            href={CONTACT.zalo}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="sysdark:text-[#6EA8FF] mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] hover:underline"
+          >
+            Hẹn khảo sát 1 ca ăn qua Zalo ({CONTACT.phoneLabel})
+            <ArrowRight className="h-3.5 w-3.5" />
+          </a>
+        </div>
 
         <button
           type="button"

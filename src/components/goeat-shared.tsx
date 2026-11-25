@@ -683,6 +683,9 @@ export function GoEatFooter() {
           <Link href={GUIDES_HREF} className="hover:text-white">
             Cẩm nang
           </Link>
+          <Link href="/cong-cu/kiem-tra-doi-soat" className="hover:text-white">
+            Kiểm tra đối soát
+          </Link>
           <Link href={BROCHURE_HREF} className="hover:text-white">
             Hồ sơ PDF
           </Link>

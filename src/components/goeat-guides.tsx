@@ -38,6 +38,7 @@ export interface GuideArticle {
   category: string
   readTime: string
   publishedAt: string
+  updatedAt?: string
   title: string
   description: string
   heroImage: string
@@ -55,10 +56,11 @@ export const GUIDES: ReadonlyArray<GuideArticle> = [
     category: "Quy trình vận hành",
     readTime: "7 phút đọc",
     publishedAt: "2026-11-10",
+    updatedAt: "2026-11-25",
     title:
-      "Quy trình quản lý suất ăn công nghiệp bằng thẻ nhân viên: Cắt giảm 100% suất ăn ảo & chênh lệch cuối tháng",
+      "Quy trình quản lý suất ăn công nghiệp bằng thẻ nhân viên: Kiểm soát chặt suất ăn ảo & chênh lệch cuối tháng",
     description:
-      "Phân tích nguyên nhân gây thất thoát 5–12% ngân sách bếp ăn nhà máy mỗi tháng và quy trình 4 bước khép kín từ đặt món theo tuần, tự chốt số báo bếp đến quẹt thẻ nhận cơm dưới 0,5 giây.",
+      "Phân tích các nguyên nhân phổ biến gây chênh lệch suất ăn tại nhà máy (minh hoạ mức 5–12% ở bếp ghi tay) và quy trình 4 bước khép kín từ đặt món theo tuần, tự chốt số báo bếp đến quẹt thẻ nhận cơm tại quầy.",
     heroImage: "/images/goeat-nhan-mon-quay-v2.jpg",
     heroAlt:
       "Màn hình nhận món tại quầy nhà ăn GoEat: quẹt thẻ nhân viên hiện tên món cỡ lớn, tên người nhận và chặn nhận trùng trong ca",
@@ -66,18 +68,18 @@ export const GUIDES: ReadonlyArray<GuideArticle> = [
     relatedFeatureName: "Quẹt thẻ nhận món tại quầy",
     recommendedPlan: "Standard",
     keyTakeaways: [
-      "Loại bỏ hoàn toàn khoản báo dư dự phòng 5–10% mỗi ngày do tổ trưởng đếm tay hoặc nhắn qua nhóm Zalo.",
+      "Giảm mạnh khoản báo dư dự phòng mỗi ngày do tổ trưởng đếm tay hoặc nhắn rời rạc qua nhóm Zalo.",
       "Tự động khoá sổ đặt món đúng giờ quy định của từng ca (Ca 1, Ca 2, Ca 3 / Ca đêm), tách sẵn số lượng mặn – chay – món thay thế cho bếp.",
-      "Quẹt thẻ nhân viên RFID/Mifare sẵn có tại đầu chuyền phát cơm trong 0,5 giây; hệ thống chặn cứng thẻ quẹt lần thứ hai trong cùng ca.",
-      "Ghi nhận chính xác danh sách đăng ký nhưng không đến ăn (No-show) để Phòng HCNS nhắc nhở theo tổ/chuyền.",
+      "Tận dụng thẻ nhân viên RFID/Mifare tương thích tại đầu chuyền phát cơm (thời gian đọc thẻ dưới 0,5 giây); hệ thống chặn cứng thẻ quẹt lần thứ hai trong cùng ca.",
+      "Ghi nhận chính xác danh sách đăng ký hợp lệ nhưng không đến ăn (No-show) để Phòng HCNS theo dõi theo tổ/chuyền.",
     ],
     sections: [
       {
         heading:
-          "1. Vì sao nhà máy mất từ 5–12% chi phí suất ăn mỗi tháng dù vẫn điểm danh hàng ngày?",
+          "1. Vì sao nhà máy dễ lệch 5–12% chi phí suất ăn mỗi tháng khi vẫn điểm danh thủ công?",
         paragraphs: [
-          "Tại các nhà máy quy mô 300 đến hơn 1.000 lao động, ngân sách suất ăn công nghiệp thường nằm trong nhóm chi phí vận hành lớn nhất của Phòng Hành chính – Nhân sự (HCNS). Với đơn giá phổ biến 25.000đ – 35.000đ/suất và 26 ngày công/tháng, một nhà máy 500 nhân sự chi khoảng 325 – 455 triệu đồng mỗi tháng riêng cho bữa ăn ca.",
-          "Khi kiểm tra thực tế tại các đơn vị còn báo cơm qua nhóm Zalo tổ trưởng, bảng Excel rời hoặc phát phiếu ăn giấy, phần thất thoát hiếm khi đến từ một khoản lớn dễ thấy mà rò rỉ đều đặn mỗi ngày qua ba lỗ hổng vận hành:",
+          "Tại các nhà máy quy mô 300 đến hơn 1.000 lao động, ngân sách suất ăn công nghiệp thường nằm trong nhóm chi phí vận hành lớn nhất của Phòng Hành chính – Nhân sự (HCNS). Ví dụ minh hoạ: với đơn giá 25.000đ – 35.000đ/suất và 26 ngày công/tháng, một nhà máy 500 nhân sự chi khoảng 325 – 455 triệu đồng mỗi tháng riêng cho bữa ăn ca.",
+          "Khi kiểm tra tại các đơn vị còn báo cơm qua nhóm Zalo tổ trưởng, bảng Excel rời hoặc phát phiếu ăn giấy, phần chênh lệch (thường gặp trong khoảng 5–12% tuỳ quy mô và cơ chế hợp đồng) hiếm khi đến từ một khoản lớn dễ thấy mà rò rỉ đều đặn qua ba lỗ hổng vận hành:",
         ],
         bullets: [
           {
@@ -139,7 +141,7 @@ export const GUIDES: ReadonlyArray<GuideArticle> = [
           "3. Quản trị tỷ lệ đăng ký bỏ bữa (No-show) bằng dữ liệu định danh",
         paragraphs: [
           "Trong hợp đồng thầu bếp công nghiệp, nhà máy thường phải thanh toán theo số suất đã chốt báo bếp trước giờ nấu (vì thực phẩm tươi sống đã sơ chế). Do đó, nếu công nhân đăng ký suất ăn nhưng tự ý bỏ bữa không báo huỷ trước giờ chốt, nhà máy vẫn mất nguyên chi phí suất đó.",
-          "Khi quẹt thẻ nhận cơm trên GoEat, hệ thống tự động lọc ra danh sách chi tiết từng cá nhân có trạng thái Đăng ký nhưng không nhận trong kỳ. Phòng HCNS chỉ cần xuất danh sách này theo từng bộ phận gửi trưởng xưởng nhắc nhở hàng tuần; thực tế triển khai cho thấy tỷ lệ bỏ bữa giảm từ 6–8% xuống dưới 1% chỉ sau hai tuần áp dụng.",
+          "Khi quẹt thẻ nhận cơm trên GoEat, hệ thống tự động lọc ra danh sách chi tiết từng cá nhân đã đăng ký hợp lệ nhưng không có lượt nhận nào trong ca (kể cả qua thẻ chính lẫn thẻ tạm). Phòng HCNS chỉ cần xuất danh sách này theo từng bộ phận gửi trưởng xưởng nhắc nhở hàng tuần để kéo giảm tỷ lệ bỏ bữa không báo trước (mức giảm thực tế phụ thuộc vào nội quy và cơ chế hợp đồng của từng nhà máy).",
         ],
       },
     ],
@@ -225,10 +227,11 @@ export const GUIDES: ReadonlyArray<GuideArticle> = [
     category: "Kế toán & Đối soát",
     readTime: "7 phút đọc",
     publishedAt: "2026-11-15",
+    updatedAt: "2026-11-25",
     title:
       "Hướng dẫn đối soát suất ăn công nghiệp cuối kỳ giữa Phòng HCNS, Kế toán và Đơn vị thầu bếp",
     description:
-      "Công thức đối chiếu số liệu 3 bên cuối tháng không tranh cãi, cách quy định điều khoản thanh toán suất đăng ký bỏ bữa trong hợp đồng thầu bếp và mẫu xuất Excel A4 trình ký.",
+      "Công thức đối chiếu số liệu 3 bên theo tập quyền ăn hợp lệ (tránh đếm trùng thẻ tạm & ngoại lệ), quy định thanh toán trong hợp đồng thầu bếp và mẫu xuất Excel A4 trình ký.",
     heroImage: "/images/goeat-doi-soat-ky-v2.jpg",
     heroAlt:
       "Bảng báo cáo đối soát suất ăn theo kỳ trên GoEat thể hiện tổng đăng ký, đã nhận, không nhận, ngoại lệ và nút xuất Excel A4",
@@ -236,58 +239,64 @@ export const GUIDES: ReadonlyArray<GuideArticle> = [
     relatedFeatureName: "Báo cáo & đối soát cuối kỳ",
     recommendedPlan: "Professional",
     keyTakeaways: [
-      "Rút ngắn thời gian chốt biên bản nghiệm thu suất ăn cuối tháng từ 3–5 ngày xuống còn 15 phút xuất file Excel A4.",
-      "Tách bạch minh bạch 4 nhóm số liệu: Số chốt báo bếp, Số phát sinh được duyệt, Số thực nhận qua thẻ và Số phát ngoại lệ.",
+      "Chuẩn hoá logic đối soát theo từng quyền ăn trong ca — tách rạch ròi phương thức nhận (thẻ chính / thẻ tạm quên thẻ) với suất ngoại lệ ngoài danh sách chốt để không bị đếm trùng.",
+      "Tách bạch 6 chỉ tiêu minh bạch: Chốt báo bếp (A), Tăng ca duyệt thêm (B), Thực nhận thẻ chính (C1), Thực nhận thẻ tạm quên thẻ (C2), Không nhận hợp lệ (N), và Ngoại lệ ngoài danh sách (D).",
       "Phân bổ chính xác chi phí suất ăn theo từng phòng ban, phân xưởng (Cost Center) phục vụ kế toán quản trị tại doanh nghiệp FDI.",
-      "Truy vết ngược bất kỳ ngày/ca nào có chênh lệch tới tận danh sách từng người ăn và giờ quẹt thẻ.",
+      "Truy vết ngược bất kỳ ngày/ca nào có chênh lệch tới tận danh sách từng người ăn, mã lý do và giờ quẹt thẻ.",
     ],
     sections: [
       {
         heading: "1. Ba con số luôn lệch nhau vào ngày mùng 1 đầu tháng",
         paragraphs: [
           "Vào kỳ chốt công nợ từ ngày 01 đến ngày 05 hàng tháng, chuyên viên HCNS phụ trách nhà ăn thường rơi vào thế kẹt giữa Kế toán nội bộ và Quản lý đơn vị thầu bếp vì ba nguồn số liệu không khớp nhau:",
-          "Nhà thầu bếp cộng các tin nhắn báo suất hàng ngày trên nhóm Zalo ra 12.480 suất; tổ bảo vệ hoặc nhân viên đứng quầy bấm máy đếm tay ghi sổ được 12.190 khay; trong khi bảng chấm công thực tế của HCNS lại ra 12.310 công đi làm. Khi không có dữ liệu chi tiết theo từng ca của từng ngày, cả hai bên phải lục lại từng trang sổ và tin nhắn cũ để tìm chỗ lệch.",
+          "Ví dụ minh hoạ: nhà thầu bếp cộng các tin nhắn báo suất hàng ngày trên nhóm Zalo ra 12.480 suất; tổ bảo vệ hoặc nhân viên đứng quầy bấm máy đếm tay ghi sổ được 12.190 khay; trong khi bảng chấm công thực tế của HCNS lại ra 12.310 công đi làm. Khi không có dữ liệu chi tiết theo từng ca của từng ngày, cả hai bên phải lục lại từng trang sổ và tin nhắn cũ để tìm chỗ lệch.",
         ],
       },
       {
         heading:
-          "2. Cấu trúc bảng đối soát chuẩn 5 cột giữa HCNS – Kế toán – Nhà thầu bếp",
+          "2. Cấu trúc bảng đối soát chuẩn theo tập quyền ăn hợp lệ (không đếm trùng thẻ tạm)",
         paragraphs: [
-          "Để biên bản nghiệm thu cuối kỳ rõ ràng ngay từ đầu, báo cáo đối soát trên GoEat chuẩn hoá cấu trúc dữ liệu thành các cột độc lập theo từng ngày và từng ca ăn (Ca 1, Ca 2, Ca 3, Ca hành chính):",
+          "Một sai lầm phổ biến khi lập bảng Excel đối soát là lấy tổng đăng ký trừ đi số quẹt thẻ chính rồi cộng thêm toàn bộ cột ngoại lệ. Cách trừ cơ học này sẽ sai ngay khi có người đã đăng ký nhưng quên thẻ (nhận bằng thẻ tạm): ví dụ 100 người đăng ký, 95 người quẹt thẻ chính và 5 người quên thẻ nhận bằng thẻ tạm — thực tế cả 100 người đã ăn (Không nhận = 0), chứ không phải thiếu 5 suất hay tăng lên 105 suất.",
+          "Để tránh đếm trùng và bảo vệ độ chính xác khi kiểm toán, báo cáo đối soát phải phân biệt rõ nguồn đăng ký, phương thức nhận và nhóm ngoại lệ ngoài danh sách chốt:",
         ],
         table: {
           caption:
-            "Cấu trúc đối chiếu số liệu suất ăn chuẩn trên báo cáo đối soát GoEat",
+            "Cấu trúc đối chiếu số liệu suất ăn chuẩn theo tập quyền ăn hợp lệ trên GoEat",
           headers: [
             "Chỉ tiêu trên bảng đối soát",
-            "Nguồn ghi nhận trên hệ thống",
+            "Bản chất & nguồn ghi nhận",
             "Ý nghĩa nghiệm thu & hạch toán",
           ],
           rows: [
             [
-              "1. Số đăng ký chốt báo bếp (A)",
-              "Khoá tự động tại giờ chốt của từng ca",
+              "1. Chốt báo bếp đúng hạn (A)",
+              "Nguồn đăng ký gốc khoá tự động tại giờ chốt của từng ca",
               "Căn cứ gốc xác nhận số lượng nhà máy đã đặt bếp nấu đúng hạn.",
             ],
             [
-              "2. Suất phát sinh duyệt thêm (B)",
-              "Nhập trong khung giờ tăng ca có phân quyền",
-              "Suất tăng ca/đột xuất được HCNS xác nhận bổ sung cho bếp.",
+              "2. Tăng ca / bổ sung duyệt thêm (B)",
+              "Nguồn đăng ký phát sinh sau giờ chốt, được phân quyền duyệt",
+              "Cộng cùng (A) tạo thành tổng tập quyền ăn đã đặt bếp: T = A + B.",
             ],
             [
-              "3. Thực nhận bằng thẻ nhân viên (C)",
-              "Máy quẹt thẻ tại quầy ghi nhận trực tiếp",
-              "Số suất công nhân có đăng ký và đã thực tế lấy khay cơm.",
+              "3. Thực nhận bằng thẻ chính (C1)",
+              "Phương thức nhận chuẩn: quẹt thẻ nhân viên thuộc tập (A + B)",
+              "Xác nhận người có đăng ký hợp lệ đã trực tiếp lấy khay cơm.",
             ],
             [
-              "4. Đăng ký nhưng không nhận (A - C)",
-              "Hệ thống tự động đối trừ khi đóng ca",
-              "Phản ánh lượng suất bỏ phí do người ăn vắng mặt sau giờ chốt.",
+              "4. Thực nhận bằng thẻ tạm quên thẻ (C2)",
+              "Phương thức nhận thay thế, gắn đúng mã nhân viên thuộc tập (A + B)",
+              "Không phải suất mới — tính vào tổng đã nhận của tập (A + B) để không đếm trùng và không báo sai bỏ bữa.",
             ],
             [
-              "5. Phát ngoại lệ có lý do (D)",
-              "Thẻ tạm quên thẻ, người mới, khách",
-              "Tách riêng khách/người mới để cộng nghiệm thu hợp lệ nếu vượt dự phòng.",
+              "5. Đăng ký nhưng không nhận (N = A + B − C1 − C2)",
+              "Người thuộc tập (A + B) chưa có lượt nhận nào khi đóng ca",
+              "Phản ánh chính xác số suất bỏ bữa sau giờ chốt (không tính nhầm người quên thẻ).",
+            ],
+            [
+              "6. Ngoại lệ ngoài danh sách chốt (D)",
+              "Khách mời, nhân viên mới chưa có hồ sơ đăng ký, đổi ca chưa báo trước (có mã lý do & người phát)",
+              "Hạch toán tách riêng (chi phí tiếp khách hoặc bổ sung nghiệm thu hợp lệ tuỳ điều khoản hợp đồng).",
             ],
           ],
         },
@@ -323,10 +332,11 @@ export const GUIDES: ReadonlyArray<GuideArticle> = [
     category: "Tư vấn triển khai",
     readTime: "8 phút đọc",
     publishedAt: "2026-11-18",
+    updatedAt: "2026-11-25",
     title:
       "So sánh 4 phương pháp kiểm soát nhà ăn nhà máy: Phiếu giấy, Vân tay, Khuôn mặt và Quẹt thẻ kết hợp đặt món trước",
     description:
-      "Đánh giá thực tế ưu nhược điểm về tốc độ xả hàng giờ cao điểm, độ bền thiết bị trong môi trường dầu mỡ/bụi xưởng, chi phí đầu tư và khả năng báo số nấu trước cho bếp của 4 phương pháp phổ biến.",
+      "Phân tách rõ lớp thiết bị nhận diện (thời gian xác thực & độ bền môi trường xưởng) với lớp quy trình phần mềm (đặt món trước, khoá sổ báo bếp, đối soát) để HCNS và IT dễ thẩm định.",
     heroImage: "/images/goeat-dat-mon-ca-tuan-v2.jpg",
     heroAlt:
       "Màn hình đặt món tuần trước trên điện thoại và máy tính kết hợp quẹt thẻ nhận cơm tại quầy của GoEat",
@@ -334,10 +344,10 @@ export const GUIDES: ReadonlyArray<GuideArticle> = [
     relatedFeatureName: "Đặt món theo tuần & quẹt thẻ tại quầy",
     recommendedPlan: "Professional",
     keyTakeaways: [
-      "Phiếu ăn giấy không tốn thiết bị ban đầu nhưng tốn nhân công in cắt, đếm phiếu mỗi ngày và không chặn được việc gom phiếu ảo.",
-      "Máy vân tay dễ bị từ chối nhận diện (kẹt hàng) khi tay công nhân dính dầu máy, bột, mồ hôi hoặc trầy xước vân tay.",
-      "Camera nhận diện khuôn mặt (FaceID) có chi phí đầu tư phần cứng cao trên mỗi làn và vẫn không giải quyết được bài toán báo trước số lượng từng món cho bếp nếu thiếu phân hệ đặt món.",
-      "Quẹt thẻ từ nhân viên sẵn có kết hợp đặt món trước trên GoEat đạt tốc độ < 0,5 giây/người, tận dụng thẻ hiện hữu và giải quyết trọn vẹn từ báo bếp đến đối soát.",
+      "Cần tách bạch 2 lớp khi thẩm định: lớp thiết bị nhận diện tại quầy (phiếu, vân tay, khuôn mặt, thẻ từ) và lớp phần mềm quy trình (đặt món, khoá sổ báo bếp, đối soát).",
+      "Phiếu ăn giấy tốn nhân công in cắt, đếm phiếu và khó đối chiếu định danh; máy vân tay dễ giảm tỷ lệ nhận diện khi tay dính dầu máy, bột, mồ hôi.",
+      "Camera khuôn mặt (FaceID) đầu tư phần cứng cao trên mỗi làn và nếu chỉ chạy độc lập vẫn thiếu bước đặt món chọn suất trước giờ nấu.",
+      "Quẹt thẻ từ nhân viên tương thích (RFID/Mifare) có thời gian đọc thẻ dưới 0,5 giây; khi kết hợp phần mềm đặt món GoEat cho năng suất phục vụ toàn quầy khoảng 25–30 người/phút tuỳ tốc độ múc khay.",
     ],
     sections: [
       {
@@ -345,60 +355,60 @@ export const GUIDES: ReadonlyArray<GuideArticle> = [
           "1. Bốn tiêu chí sống còn khi chọn giải pháp kiểm soát nhà ăn công nghiệp",
         paragraphs: [
           "Khác với chấm công ở cổng nhà máy (công nhân đi rải rác trong 30 phút đầu ca và chỉ cần ghi nhận giờ vào), quầy phát cơm nhà ăn chịu áp lực lớn hơn nhiều: hàng trăm người dồn xuống cùng một lúc khi chuông tan ca reo, môi trường nhà ăn có hơi nóng, dầu mỡ, và nhân viên bếp cần nhìn thấy ngay người đối diện ăn món gì (mặn 1, mặn 2 hay chay) để đưa đúng khay.",
-          "Vì vậy, khi Phòng IT và HCNS thẩm định phương án cho nhà ăn, việc chỉ nhìn vào công nghệ nhận diện là chưa đủ mà phải chấm điểm đồng thời trên 4 tiêu chí: (1) Tốc độ thông qua mỗi làn phát cơm, (2) Độ ổn định trong môi trường xưởng sản xuất, (3) Khả năng chốt số lượng từng món trước giờ nấu, và (4) Chi phí đầu tư – bảo trì trên mỗi quầy.",
+          "Khi Phòng IT và HCNS thẩm định phương án cho nhà ăn, nên tách rõ hai câu hỏi độc lập: (1) Chọn phương thức nhận diện nào bền và nhanh trong môi trường xưởng? và (2) Có phần mềm nối quy trình từ đặt món trước, khoá sổ báo bếp đến xử lý ngoại lệ và đối soát hay không? Cần phân biệt rõ thời gian đọc nhận diện (< 0,5 giây chạm thẻ) với năng suất phục vụ toàn quầy (tính cả thời gian lấy khay và di chuyển).",
         ],
       },
       {
         heading:
-          "2. Bảng đối chiếu trực diện 4 phương pháp kiểm soát nhà ăn hiện nay",
+          "2. Bảng đối chiếu trực diện 4 phương án kiểm soát nhà ăn (tách lớp thiết bị và lớp quy trình)",
         paragraphs: [
-          "Bảng tổng hợp dưới đây đúc kết từ thực tế vận hành tại các nhà máy cơ khí, may mặc, điện tử, thuỷ sản và chế biến gỗ tại các khu công nghiệp:",
+          "Bảng tổng hợp dưới đây mang tính tham khảo cho bối cảnh nhà máy cơ khí, may mặc, điện tử, thuỷ sản và chế biến gỗ tại khu công nghiệp (chi phí thiết bị cụ thể và tốc độ thực tế nên kiểm thử trực tiếp trên 1 làn phát mẫu trước khi nhân rộng):",
         ],
         table: {
           caption:
-            "So sánh thực tế 4 phương pháp quản lý phát suất ăn tại nhà máy sản xuất",
+            "Đối chiếu 4 phương án kiểm soát tại nhà máy (phân tách lớp nhận diện và lớp quy trình)",
           headers: [
             "Tiêu chí đánh giá",
             "Phiếu ăn giấy / Sổ ký",
-            "Đầu đọc Vân tay",
-            "Camera Khuôn mặt (FaceID)",
-            "Quẹt thẻ nhân viên + Đặt món GoEat",
+            "Đầu đọc Vân tay (độc lập)",
+            "Camera Khuôn mặt (độc lập)",
+            "Quẹt thẻ từ + Quy trình GoEat",
           ],
           rows: [
             [
-              "Tốc độ mỗi lượt lấy cơm",
+              "Thời gian xác thực tại đầu đọc (chưa tính lấy khay)",
               "2 – 4 giây (thu phiếu, xé cuống)",
               "2 – 5 giây (dễ phải đặt lại ngón tay)",
               "1 – 2 giây (cần đứng đúng tầm camera)",
-              "< 0,5 giây (chạm thẻ qua đầu đọc)",
+              "< 0,5 giây chạm thẻ (năng suất cả quầy ~25–30 người/phút tuỳ thao tác múc khay)",
             ],
             [
               "Độ ổn định môi trường xưởng",
               "Phiếu dễ rách, ướt, thất lạc",
-              "Kém với xưởng cơ khí, dầu mỡ, hoá chất, thuỷ sản",
-              "Nhạy cảm ngược sáng; chi phí thay thế cao khi ẩm hỏng",
-              "Rất bền; đầu đọc USB kín, không phụ thuộc da tay hay ánh sáng",
+              "Dễ giảm độ nhạy với xưởng cơ khí, dầu mỡ, hoá chất, thuỷ sản",
+              "Nhạy cảm ngược sáng/khẩu trang; chi phí thay thế cao khi ẩm hỏng",
+              "Ổn định; đầu đọc thẻ USB kín, không phụ thuộc da tay hay ánh sáng",
             ],
             [
-              "Báo trước số nấu từng món cho bếp",
+              "Lớp quy trình: báo trước số nấu từng món",
               "Không (phải đếm tay báo riêng)",
-              "Không (chỉ ghi nhận lúc đến ăn)",
+              "Không nếu thiếu phần mềm đặt món",
               "Không nếu chỉ lắp thiết bị chấm công rời",
-              "Tự chốt số mặn, chay, thay thế trước giờ nấu",
+              "Có sẵn: tự chốt số mặn, chay, thay thế trước giờ nấu",
             ],
             [
               "Hiển thị tên món cho người múc cơm",
               "Phải in phiếu màu khác nhau",
               "Không hiển thị hoặc màn hình quá nhỏ",
               "Thường chỉ hiện trên màn hình nhỏ phía người ăn",
-              "Màn hình quay về phía bếp hiện chữ to rõ tên món",
+              "Màn hình hướng về phía bếp hiện chữ to rõ tên món",
             ],
             [
-              "Chi phí phần cứng mỗi làn phát",
-              "0đ (nhưng tốn chi phí in phiếu hàng tháng)",
-              "3 – 6 triệu đồng / máy",
-              "8 – 20 triệu đồng / thiết bị chuyên dụng",
-              "Chỉ cần 1 máy đọc thẻ USB phổ thông + màn hình/tablet sẵn có",
+              "Phần cứng mỗi làn phát (tham khảo)",
+              "Chi phí in ấn & nhân công đếm phiếu hàng tháng",
+              "Thiết bị chuyên dụng theo làn",
+              "Thiết bị nhận diện khuôn mặt chuyên dụng theo làn",
+              "Đầu đọc thẻ USB tương thích chuẩn thẻ hiện có + màn hình/tablet tại quầy",
             ],
           ],
         },
@@ -413,13 +423,13 @@ export const GUIDES: ReadonlyArray<GuideArticle> = [
         heading:
           "3. Khi nào nên chọn mô hình Quẹt thẻ nhân viên kết hợp đặt món tuần?",
         paragraphs: [
-          "Hầu hết các nhà máy trong khu công nghiệp hiện nay đều đã trang bị thẻ nhân viên tích hợp chip RFID (125KHz) hoặc Mifare (13.56MHz) để mở cổng an ninh và chấm công. Việc tận dụng chính chiếc thẻ đang đeo trên cổ công nhân giúp doanh nghiệp tiết kiệm hàng chục triệu đồng tiền mua thiết bị sinh trắc học mới và không mất công thu thập lại dữ liệu khuôn mặt hay vân tay.",
+          "Phần lớn nhà máy trong khu công nghiệp hiện đã trang bị thẻ nhân viên tích hợp chip RFID (125KHz) hoặc Mifare (13.56MHz) để mở cổng an ninh và chấm công. Trước khi triển khai, kỹ thuật chỉ cần kiểm tra nhanh chuẩn thẻ và mã UID đầu đọc xuất ra để tận dụng chính thẻ đang đeo trên cổ công nhân — giảm đáng kể chi phí đầu tư thiết bị mới và không cần thu thập lại dữ liệu sinh trắc học.",
         ],
         bullets: [
           {
             title: "Phù hợp cho nhà máy từ 100 đến trên 2.000 lao động",
             detail:
-              "Mỗi quầy múc cơm gắn 1 đầu đọc thẻ riêng biệt. Với tốc độ quẹt dưới 0,5 giây, một làn phát cơm giải phóng 25–30 người mỗi phút mà không bị nghẽn hàng.",
+              "Mỗi quầy múc cơm gắn 1 đầu đọc thẻ riêng biệt. Thời gian đọc thẻ dưới 0,5 giây giúp đầu quầy không bị kẹt ở bước xác thực; năng suất thực tế toàn quầy thường đạt khoảng 25–30 người/phút tuỳ cách bố trí khay cơm.",
           },
           {
             title:
@@ -595,7 +605,7 @@ export function GoEatGuideDetailPage({ article }: { article: GuideArticle }) {
                   {" · "}
                   <span>{article.readTime}</span>
                   {" · "}
-                  <span>Cập nhật {article.publishedAt}</span>
+                  <span>Cập nhật {article.updatedAt || article.publishedAt}</span>
                 </p>
 
                 <h1

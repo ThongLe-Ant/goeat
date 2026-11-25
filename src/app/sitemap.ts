@@ -7,11 +7,12 @@ import {
   GUIDES_PATH,
   LANDING_PATH,
   PRIVACY_PATH,
+  RECONCILE_TOOL_PATH,
   SITE_URL,
   TRY_DEMO_PATH,
 } from "@/components/goeat-seo"
 
-const SITE_LAST_MODIFIED = new Date("2026-11-20")
+const SITE_LAST_MODIFIED = new Date("2026-11-25")
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
@@ -34,6 +35,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.85,
     },
     {
+      url: `${SITE_URL}${RECONCILE_TOOL_PATH}`,
+      lastModified: SITE_LAST_MODIFIED,
+      changeFrequency: "monthly",
+      priority: 0.85,
+    },
+    {
       url: `${SITE_URL}${GUIDES_PATH}`,
       lastModified: SITE_LAST_MODIFIED,
       changeFrequency: "weekly",
@@ -41,7 +48,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     ...GUIDES.map((g) => ({
       url: `${SITE_URL}${GUIDES_PATH}/${g.slug}`,
-      lastModified: new Date(g.publishedAt),
+      lastModified: new Date(g.updatedAt || g.publishedAt),
       changeFrequency: "monthly" as const,
       priority: 0.8,
     })),

@@ -18,6 +18,7 @@ declare global {
 }
 
 function getContentCategory(pathname: string): string | null {
+  if (pathname.startsWith("/cong-cu/")) return "interactive_tool"
   if (pathname.startsWith("/cam-nang/")) return "guide_article"
   if (pathname === "/cam-nang") return "guide_hub"
   if (pathname.startsWith("/ho-so-giai-phap")) return "solution_brochure"
@@ -26,19 +27,53 @@ function getContentCategory(pathname: string): string | null {
   return null
 }
 
-/** Gọi khi khách tạo thành công tài khoản dùng thử 7 ngày tại /dung-thu. */
-export function trackGoEatDemoLead(kind?: "new" | "renewed" | "existing") {
+/**
+ * Gọi khi khách tạo thành công tài khoản dùng thử 7 ngày tại /dung-thu.
+ * Chỉ bắn chuyển đổi chính (StartTrial / generate_lead) cho tài khoản mới ("new")
+ * để tránh làm nhiễu tối ưu Ads khi người cũ gia hạn ("renewed") hoặc lấy lại mật khẩu ("existing").
+ */
+export function trackGoEatDemoLead(kind: "new" | "renewed" | "existing" = "new") {
   if (typeof window === "undefined") return
+  const isNewLead = kind === "new"
+
   if (typeof window.fbq === "function") {
-    window.fbq("track", "StartTrial", {
-      content_name: "goeat_7day_demo",
-      status: kind || "new",
-    })
+    if (isNewLead) {
+      window.fbq("track", "StartTrial", {
+        content_name: "goeat_7day_demo",
+        status: "new",
+      })
+    } else {
+      window.fbq("trackCustom", "DemoAccountReturn", {
+        content_name: "goeat_7day_demo",
+        status: kind,
+      })
+    }
   }
   if (typeof window.gtag === "function") {
-    window.gtag("event", "generate_lead", {
-      event_category: "demo_signup",
-      event_label: kind || "new",
+    if (isNewLead) {
+      window.gtag("event", "generate_lead", {
+        event_category: "demo_signup",
+        event_label: "new",
+        lead_kind: "new",
+      })
+    } else {
+      window.gtag("event", "goeat_demo_return", {
+        event_category: "demo_signup",
+        event_label: kind,
+        lead_kind: kind,
+      })
+    }
+  }
+}
+
+/** Ghi nhận tương tác hoàn thành công cụ kiểm tra nghiệp vụ (không đính kèm dữ liệu kinh doanh). */
+export function trackGoEatToolEvent(toolName: string, action: string) {
+  if (typeof window === "undefined") return
+  if (typeof window.gtag === "function") {
+    window.gtag("event", "goeat_tool_interaction", {
+      event_category: "interactive_tool",
+      tool_name: toolName,
+      tool_action: action,
     })
   }
 }

@@ -18,6 +18,7 @@ export const FEATURES_PATH = "/chuc-nang"
 export const TRY_DEMO_PATH = "/dung-thu"
 export const GUIDES_PATH = "/cam-nang"
 export const BROCHURE_PATH = "/ho-so-giai-phap"
+export const RECONCILE_TOOL_PATH = "/cong-cu/kiem-tra-doi-soat"
 export const PRIVACY_PATH = "/chinh-sach-bao-mat"
 
 /** Đường dẫn tuyệt đối: abs("/") = "https://goeat.vn/", abs("/chuc-nang#x"). */
@@ -429,6 +430,7 @@ export function guideArticleJsonLd(article: {
   title: string
   description: string
   publishedAt: string
+  updatedAt?: string
   heroImage: string
 }) {
   const url = abs(`${GUIDES_PATH}/${article.slug}`)
@@ -443,7 +445,7 @@ export function guideArticleJsonLd(article: {
         headline: article.title,
         description: article.description,
         datePublished: article.publishedAt,
-        dateModified: article.publishedAt,
+        dateModified: article.updatedAt || article.publishedAt,
         inLanguage: "vi",
         url,
         mainEntityOfPage: url,
