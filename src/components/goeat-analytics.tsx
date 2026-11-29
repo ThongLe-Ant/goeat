@@ -4,9 +4,15 @@ import { usePathname } from "next/navigation"
 import Script from "next/script"
 import { useEffect } from "react"
 
-const GA_ID = process.env.NEXT_PUBLIC_GA_ID || ""
-const GADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID || ""
-const FB_PIXEL_ID = process.env.NEXT_PUBLIC_FB_PIXEL_ID || ""
+const GA_ID = (process.env.NEXT_PUBLIC_GA_ID || "").trim()
+const GADS_ID = (process.env.NEXT_PUBLIC_GOOGLE_ADS_ID || "").trim()
+const GADS_DEMO_LABEL = (
+  process.env.NEXT_PUBLIC_GOOGLE_ADS_DEMO_LABEL || ""
+).trim()
+const GADS_CONTACT_LABEL = (
+  process.env.NEXT_PUBLIC_GOOGLE_ADS_CONTACT_LABEL || ""
+).trim()
+const FB_PIXEL_ID = (process.env.NEXT_PUBLIC_FB_PIXEL_ID || "").trim()
 
 const PRIMARY_GTAG_ID = GA_ID || GADS_ID
 
@@ -56,6 +62,11 @@ export function trackGoEatDemoLead(kind: "new" | "renewed" | "existing" = "new")
         event_label: "new",
         lead_kind: "new",
       })
+      if (GADS_ID && GADS_DEMO_LABEL) {
+        window.gtag("event", "conversion", {
+          send_to: `${GADS_ID}/${GADS_DEMO_LABEL}`,
+        })
+      }
     } else {
       window.gtag("event", "goeat_demo_return", {
         event_category: "demo_signup",
@@ -66,12 +77,34 @@ export function trackGoEatDemoLead(kind: "new" | "renewed" | "existing" = "new")
   }
 }
 
+/** Ghi nhận khi khách bấm "Hiện số điện thoại" (ý định gọi từ điện thoại khác). */
+export function trackGoEatPhoneReveal() {
+  if (typeof window === "undefined") return
+  if (typeof window.gtag === "function") {
+    window.gtag("event", "goeat_phone_reveal", {
+      event_category: "engagement",
+      page_path: window.location.pathname,
+    })
+  }
+  if (typeof window.fbq === "function") {
+    window.fbq("trackCustom", "PhoneReveal", {
+      content_category: window.location.pathname,
+    })
+  }
+}
+
 /** Ghi nhận tương tác hoàn thành công cụ kiểm tra nghiệp vụ (không đính kèm dữ liệu kinh doanh). */
 export function trackGoEatToolEvent(toolName: string, action: string) {
   if (typeof window === "undefined") return
   if (typeof window.gtag === "function") {
     window.gtag("event", "goeat_tool_interaction", {
       event_category: "interactive_tool",
+      tool_name: toolName,
+      tool_action: action,
+    })
+  }
+  if (typeof window.fbq === "function") {
+    window.fbq("trackCustom", "ToolInteraction", {
       tool_name: toolName,
       tool_action: action,
     })
@@ -117,6 +150,11 @@ export function GoEatAnalytics() {
           contact_channel: channel,
           page_path: window.location.pathname,
         })
+        if (GADS_ID && GADS_CONTACT_LABEL) {
+          window.gtag("event", "conversion", {
+            send_to: `${GADS_ID}/${GADS_CONTACT_LABEL}`,
+          })
+        }
       }
       if (typeof window.fbq === "function") {
         window.fbq("track", "Contact", {
@@ -135,7 +173,7 @@ export function GoEatAnalytics() {
       {PRIMARY_GTAG_ID ? (
         <>
           <Script
-            src={`https://www.googletagmanager.com/gtag/js?id=${PRIMARY_GTAG_ID}`}
+            src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(PRIMARY_GTAG_ID)}`}
             strategy="afterInteractive"
           />
           <Script id="goeat-gtag-init" strategy="afterInteractive">
@@ -144,8 +182,8 @@ export function GoEatAnalytics() {
               function gtag(){dataLayer.push(arguments);}
               window.gtag = gtag;
               gtag('js', new Date());
-              ${GA_ID ? `gtag('config', '${GA_ID}');` : ""}
-              ${GADS_ID ? `gtag('config', '${GADS_ID}');` : ""}
+              ${GA_ID ? `gtag('config', ${JSON.stringify(GA_ID)});` : ""}
+              ${GADS_ID ? `gtag('config', ${JSON.stringify(GADS_ID)});` : ""}
             `}
           </Script>
         </>
@@ -163,7 +201,7 @@ export function GoEatAnalytics() {
               t.src=v;s=b.getElementsByTagName(e)[0];
               s.parentNode.insertBefore(t,s)}(window, document,'script',
               'https://connect.facebook.net/en_US/fbevents.js');
-              fbq('init', '${FB_PIXEL_ID}');
+              fbq('init', ${JSON.stringify(FB_PIXEL_ID)});
               fbq('track', 'PageView');
             `}
           </Script>
@@ -173,7 +211,7 @@ export function GoEatAnalytics() {
               height="1"
               width="1"
               style={{ display: "none" }}
-              src={`https://www.facebook.com/tr?id=${FB_PIXEL_ID}&ev=PageView&noscript=1`}
+              src={`https://www.facebook.com/tr?id=${encodeURIComponent(FB_PIXEL_ID)}&ev=PageView&noscript=1`}
               alt=""
             />
           </noscript>

@@ -44,6 +44,7 @@ import {
   TryDemoBand,
 } from "./goeat-shared"
 import { TRY_DEMO_HREF } from "./demo-url"
+import { trackGoEatPhoneReveal } from "./goeat-analytics"
 
 /* ============================================================================
  * Trang giới thiệu GoEat bản gọn: sản phẩm (slider) → dòng thời gian vận hành
@@ -664,13 +665,12 @@ export function GoEatLandingPage() {
           >
             <RailMarks />
             <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:items-center lg:px-8">
-              <dl className="sysdark:divide-[#262B33] grid grid-cols-3 divide-x divide-[#D6DCE6] lg:col-span-5">
+              <dl className="sysdark:divide-[#262B33] grid grid-cols-2 divide-x divide-[#D6DCE6] lg:col-span-4">
                 {[
-                  { v: "1,37tr", l: "suất đã phục vụ" },
                   { v: "0,5s", l: "mỗi lượt quẹt thẻ" },
                   { v: "3 ca", l: "vận hành mỗi ngày" },
                 ].map((s) => (
-                  <div key={s.l} className="px-3 first:pl-0">
+                  <div key={s.l} className="px-4 first:pl-0 sm:px-5">
                     <dt className="sr-only">{s.l}</dt>
                     <dd className="sysdark:text-[#F5F7FA] font-mono text-2xl font-medium tracking-tight text-[#0B1220]">
                       {s.v}
@@ -681,7 +681,7 @@ export function GoEatLandingPage() {
                   </div>
                 ))}
               </dl>
-              <ul className="grid grid-cols-2 gap-x-6 gap-y-3 lg:col-span-7">
+              <ul className="grid grid-cols-2 gap-x-6 gap-y-3 lg:col-span-8">
                 {TRUST_ITEMS.map((t) => {
                   const Icon = t.icon
                   return (
@@ -1170,7 +1170,10 @@ export function GoEatLandingPage() {
                       ) : (
                         <button
                           type="button"
-                          onClick={() => setShowPhone(true)}
+                          onClick={() => {
+                            setShowPhone(true)
+                            trackGoEatPhoneReveal()
+                          }}
                           className="sysdark:border-[#343A44] sysdark:text-[#E6E9EF] sysdark:hover:border-[#3B82F6] sysdark:hover:text-[#6EA8FF] flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#C9D0DC] px-4 py-2.5 text-sm font-semibold text-[#111827] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
                         >
                           <Phone className="h-4 w-4" />
