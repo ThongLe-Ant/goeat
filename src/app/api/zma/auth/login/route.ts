@@ -1,0 +1,263 @@
+/**
+ * POST /api/zma/auth/login — Cổng đăng nhập & định tuyến đơn vị theo SĐT Zalo.
+ *
+ * Luồng:
+ *  1. Đổi `access_token` + `phone_token` ĐÚNG 1 LẦN qua Zalo Graph (VN relay).
+ *  2. Tra cứu song song các nhà máy (Spartronics, ZAVN, HAFU...) qua kênh nội bộ
+ *     `/api/zma/internal/resolve-session` (kèm `x-zma-gateway-secret`).
+ *  3. Khớp 1 đơn vị → trả thẳng `{ mode: "authenticated", tenant, apiBase, token, employee }`.
+ *     Khớp >1 đơn vị → trả `{ mode: "choose_tenant", matches }` để người dùng chọn.
+ *     Không khớp → trả `404 { code: "NEED_LINK", tenants }`.
+ */
+import {
+  checkGatewayRateLimit,
+  clientIpOf,
+  zmaJson,
+  zmaOptionsResponse,
+} from "@/lib/zma-gateway/http"
+import {
+  findTenantById,
+  gatewayInternalSecret,
+  getEnabledTenants,
+  toPublicTenant,
+  type ZmaPublicTenant,
+  type ZmaTenantConfig,
+} from "@/lib/zma-gateway/tenants"
+import {
+  fetchZaloIdentity,
+  fetchZaloPhone,
+  GatewayAuthError,
+} from "@/lib/zma-gateway/zalo-graph"
+
+export const dynamic = "force-dynamic"
+export const OPTIONS = zmaOptionsResponse
+
+interface ResolveBackendResponse {
+  status: "ok" | "not_found" | "ambiguous" | "already_linked"
+  token?: string
+  employee?: Record<string, unknown>
+  message?: string
+}
+
+interface TenantMatch {
+  tenant: ZmaPublicTenant
+  apiBase: string
+  token: string
+  employee: Record<string, unknown>
+}
+
+async function resolveOnTenant(
+  tenant: ZmaTenantConfig,
+  secret: string,
+  payload: { zalo_user_id: string; phone: string }
+): Promise<
+  | { kind: "ok"; match: TenantMatch }
+  | { kind: "ambiguous"; tenantId: string; message: string }
+  | { kind: "already_linked"; tenantId: string; message: string }
+  | { kind: "unavailable"; tenantId: string }
+  | { kind: "none" }
+> {
+  try {
+    const res = await fetch(
+      `${tenant.apiBase}/api/zma/internal/resolve-session`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-zma-gateway-secret": secret,
+        },
+        body: JSON.stringify(payload),
+        cache: "no-store",
+        signal: AbortSignal.timeout(6_000),
+      }
+    )
+    if (res.status === 404) {
+      // Backend chưa triển khai /api/zma/internal/* (VD trong giai đoạn cuốn chiếu) → bỏ qua êm.
+      return { kind: "none" }
+    }
+    if (!res.ok) {
+      console.warn(
+        `[zma-gateway] resolve ${tenant.id} returned HTTP ${res.status}`
+      )
+      return { kind: "unavailable", tenantId: tenant.id }
+    }
+    const json = (await res.json().catch(() => null)) as ResolveBackendResponse | null
+    if (!json) return { kind: "unavailable", tenantId: tenant.id }
+
+    if (json.status === "ok" && json.token && json.employee) {
+      return {
+        kind: "ok",
+        match: {
+          tenant: toPublicTenant(tenant),
+          apiBase: tenant.apiBase,
+          token: json.token,
+          employee: json.employee,
+        },
+      }
+    }
+    if (json.status === "ambiguous") {
+      return {
+        kind: "ambiguous",
+        tenantId: tenant.id,
+        message:
+          json.message ||
+          "Số điện thoại trùng nhiều hồ sơ nhân viên. Vui lòng nhập mã nhân viên để xác nhận.",
+      }
+    }
+    if (json.status === "already_linked") {
+      return {
+        kind: "already_linked",
+        tenantId: tenant.id,
+        message:
+          json.message ||
+          "Hồ sơ này đã liên kết với một tài khoản Zalo khác. Liên hệ HR để gỡ.",
+      }
+    }
+    return { kind: "none" }
+  } catch (err) {
+    console.warn(`[zma-gateway] resolve ${tenant.id} failed:`, err)
+    return { kind: "unavailable", tenantId: tenant.id }
+  }
+}
+
+export async function POST(req: Request) {
+  const rl = checkGatewayRateLimit(`gw:login:${clientIpOf(req)}`, {
+    windowMs: 60_000,
+    max: 60,
+  })
+  if (!rl.allowed) {
+    return zmaJson(
+      { error: "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rl.retryAfterSeconds) },
+      }
+    )
+  }
+
+  const secret = gatewayInternalSecret()
+  if (!secret) {
+    return zmaJson(
+      {
+        code: "GATEWAY_MISCONFIGURED",
+        error: "Máy chủ Gateway chưa cấu hình ZMA_GATEWAY_SECRET.",
+      },
+      { status: 500 }
+    )
+  }
+
+  const body = (await req.json().catch(() => null)) as {
+    access_token?: string
+    phone_token?: string
+    tenant_id?: string
+  } | null
+
+  const accessToken = body?.access_token?.trim()
+  const phoneToken = body?.phone_token?.trim()
+  if (!accessToken || !phoneToken) {
+    return zmaJson({ error: "Thiếu access_token hoặc phone_token." }, { status: 400 })
+  }
+
+  try {
+    const identity = await fetchZaloIdentity(accessToken)
+    const phone = await fetchZaloPhone(accessToken, phoneToken)
+
+    const allTenants = getEnabledTenants()
+    const preferred = body?.tenant_id ? findTenantById(body.tenant_id) : null
+    const targets = preferred ? [preferred] : allTenants
+
+    const settled = await Promise.all(
+      targets.map((t) =>
+        resolveOnTenant(t, secret, { zalo_user_id: identity.id, phone })
+      )
+    )
+
+    const matches = settled
+      .filter((r): r is { kind: "ok"; match: TenantMatch } => r.kind === "ok")
+      .map((r) => r.match)
+
+    if (matches.length === 1) {
+      const only = matches[0]
+      return zmaJson({
+        mode: "authenticated",
+        tenant: only.tenant,
+        apiBase: only.apiBase,
+        token: only.token,
+        employee: only.employee,
+        matches,
+      })
+    }
+
+    if (matches.length > 1) {
+      return zmaJson({
+        mode: "choose_tenant",
+        matches,
+      })
+    }
+
+    const ambiguous = settled.find(
+      (r): r is { kind: "ambiguous"; tenantId: string; message: string } =>
+        r.kind === "ambiguous"
+    )
+    if (ambiguous) {
+      return zmaJson(
+        {
+          code: "PHONE_AMBIGUOUS",
+          tenant_id: ambiguous.tenantId,
+          error: ambiguous.message,
+          tenants: allTenants.map(toPublicTenant),
+        },
+        { status: 409 }
+      )
+    }
+
+    const alreadyLinked = settled.find(
+      (r): r is { kind: "already_linked"; tenantId: string; message: string } =>
+        r.kind === "already_linked"
+    )
+    if (alreadyLinked) {
+      return zmaJson(
+        {
+          code: "ALREADY_LINKED",
+          tenant_id: alreadyLinked.tenantId,
+          error: alreadyLinked.message,
+        },
+        { status: 409 }
+      )
+    }
+
+    const unavailable = settled.filter((r) => r.kind === "unavailable")
+    if (unavailable.length > 0) {
+      return zmaJson(
+        {
+          code: "BACKEND_UNAVAILABLE",
+          error:
+            "Hệ thống máy chủ nhà máy đang tạm bận hoặc bảo trì. Vui lòng thử lại sau ít phút.",
+        },
+        { status: 503 }
+      )
+    }
+
+    return zmaJson(
+      {
+        code: "NEED_LINK",
+        error:
+          "Số Zalo chưa có trong hồ sơ nhân viên. Chọn đơn vị và nhập mã nhân viên để liên kết.",
+        tenants: allTenants.map(toPublicTenant),
+      },
+      { status: 404 }
+    )
+  } catch (err) {
+    if (err instanceof GatewayAuthError) {
+      return zmaJson(
+        { code: err.code, error: err.message },
+        { status: err.status }
+      )
+    }
+    console.error("[zma-gateway] /auth/login error:", err)
+    return zmaJson(
+      { error: "Không kết nối được máy chủ xác thực. Vui lòng thử lại." },
+      { status: 502 }
+    )
+  }
+}
