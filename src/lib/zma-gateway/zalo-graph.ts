@@ -6,6 +6,8 @@
  * `(zalo_user_id, phone)` đã xác thực để tra cứu song song các nhà máy.
  */
 
+import { createHmac } from "node:crypto"
+
 const DEFAULT_GRAPH_BASE = "https://graph.zalo.me/v2.0"
 
 export class GatewayAuthError extends Error {
@@ -77,11 +79,18 @@ async function graphGet<T>(
 export async function fetchZaloIdentity(
   accessToken: string
 ): Promise<ZaloIdentity> {
+  const secret = process.env.ZALO_APP_SECRET?.trim()
+  const headers: Record<string, string> = { access_token: accessToken }
+  if (secret) {
+    headers.appsecret_proof = createHmac("sha256", secret)
+      .update(accessToken)
+      .digest("hex")
+  }
   const data = await graphGet<{
     id?: string
     name?: string
     picture?: { data?: { url?: string } }
-  }>("/me?fields=id,name,picture", { access_token: accessToken })
+  }>("/me?fields=id,name,picture", headers)
   if (!data.id) {
     throw new GatewayAuthError("ZALO_TOKEN_INVALID", "Zalo không trả id", 401)
   }

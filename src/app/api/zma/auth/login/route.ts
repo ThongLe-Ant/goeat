@@ -49,7 +49,7 @@ interface TenantMatch {
 async function resolveOnTenant(
   tenant: ZmaTenantConfig,
   secret: string,
-  payload: { zalo_user_id: string; phone: string }
+  payload: { zalo_user_id: string; phone?: string }
 ): Promise<
   | { kind: "ok"; match: TenantMatch }
   | { kind: "ambiguous"; tenantId: string; message: string }
@@ -154,13 +154,15 @@ export async function POST(req: Request) {
 
   const accessToken = body?.access_token?.trim()
   const phoneToken = body?.phone_token?.trim()
-  if (!accessToken || !phoneToken) {
-    return zmaJson({ error: "Thiếu access_token hoặc phone_token." }, { status: 400 })
+  if (!accessToken) {
+    return zmaJson({ error: "Thiếu access_token." }, { status: 400 })
   }
 
   try {
     const identity = await fetchZaloIdentity(accessToken)
-    const phone = await fetchZaloPhone(accessToken, phoneToken)
+    const phone = phoneToken
+      ? await fetchZaloPhone(accessToken, phoneToken)
+      : undefined
 
     const allTenants = getEnabledTenants()
     const preferred = body?.tenant_id ? findTenantById(body.tenant_id) : null
@@ -168,7 +170,10 @@ export async function POST(req: Request) {
 
     const settled = await Promise.all(
       targets.map((t) =>
-        resolveOnTenant(t, secret, { zalo_user_id: identity.id, phone })
+        resolveOnTenant(t, secret, {
+          zalo_user_id: identity.id,
+          ...(phone ? { phone } : {}),
+        })
       )
     )
 
@@ -242,8 +247,12 @@ export async function POST(req: Request) {
       {
         code: "NEED_LINK",
         error:
-          "Số Zalo chưa có trong hồ sơ nhân viên. Chọn đơn vị và nhập mã nhân viên để liên kết.",
+          "Chọn đơn vị nhà máy và nhập mã nhân viên để xác thực hồ sơ.",
         tenants: allTenants.map(toPublicTenant),
+        zalo_profile: {
+          name: identity.name,
+          avatar: identity.avatar,
+        },
       },
       { status: 404 }
     )

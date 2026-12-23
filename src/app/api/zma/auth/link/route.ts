@@ -54,16 +54,18 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as {
     access_token?: string
     phone_token?: string
+    phone_last4?: string
     tenant_id?: string
     employee_code?: string
   } | null
 
   const accessToken = body?.access_token?.trim()
   const phoneToken = body?.phone_token?.trim()
+  const phoneLast4 = body?.phone_last4?.replace(/\D/g, "") || undefined
   const employeeCode = body?.employee_code?.trim()
   const tenant = findTenantById(body?.tenant_id)
 
-  if (!accessToken || !phoneToken || !employeeCode || !tenant) {
+  if (!accessToken || !employeeCode || !tenant) {
     return zmaJson(
       { error: "Vui lòng chọn đơn vị và nhập đầy đủ mã nhân viên." },
       { status: 400 }
@@ -72,7 +74,9 @@ export async function POST(req: Request) {
 
   try {
     const identity = await fetchZaloIdentity(accessToken)
-    const phone = await fetchZaloPhone(accessToken, phoneToken)
+    const phone = phoneToken
+      ? await fetchZaloPhone(accessToken, phoneToken)
+      : undefined
 
     const res = await fetch(
       `${tenant.apiBase}/api/zma/internal/link-employee`,
@@ -84,8 +88,9 @@ export async function POST(req: Request) {
         },
         body: JSON.stringify({
           zalo_user_id: identity.id,
-          phone,
           employee_code: employeeCode,
+          ...(phone ? { phone } : {}),
+          ...(phoneLast4 ? { phone_last4: phoneLast4 } : {}),
         }),
         cache: "no-store",
         signal: AbortSignal.timeout(8_000),
