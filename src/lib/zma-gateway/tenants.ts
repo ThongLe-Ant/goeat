@@ -43,7 +43,7 @@ function defaultTenants(): ZmaTenantConfig[] {
         process.env.ZMA_TENANT_SPARTRONICS_URL || "https://spartronics.goeat.vn"
       ),
       orderingMode: "opt_out_default",
-      canteen: true,
+      canteen: false,
       groupOrdering: false,
     },
     {

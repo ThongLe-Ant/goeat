@@ -166,10 +166,11 @@ export async function POST(req: Request) {
 
     const allTenants = getEnabledTenants()
     const preferred = body?.tenant_id ? findTenantById(body.tenant_id) : null
-    const targets = preferred ? [preferred] : allTenants
 
+    // Luôn dò song song tất cả các đơn vị để giữ đầy đủ danh sách đơn vị đã liên kết
+    // cho nhân sự/admin đa chi nhánh (tránh lỗi bị kẹt ở 1 đơn vị khi đã lưu tenant_id).
     const settled = await Promise.all(
-      targets.map((t) =>
+      allTenants.map((t) =>
         resolveOnTenant(t, secret, {
           zalo_user_id: identity.id,
           ...(phone ? { phone } : {}),
@@ -181,6 +182,22 @@ export async function POST(req: Request) {
       .filter((r): r is { kind: "ok"; match: TenantMatch } => r.kind === "ok")
       .map((r) => r.match)
 
+    const linkedTenants = matches.map((m) => m.tenant)
+
+    if (preferred) {
+      const preferredMatch = matches.find((m) => m.tenant.id === preferred.id)
+      if (preferredMatch) {
+        return zmaJson({
+          mode: "authenticated",
+          tenant: preferredMatch.tenant,
+          apiBase: preferredMatch.apiBase,
+          token: preferredMatch.token,
+          employee: preferredMatch.employee,
+          linkedTenants,
+        })
+      }
+    }
+
     if (matches.length === 1) {
       const only = matches[0]
       return zmaJson({
@@ -189,7 +206,7 @@ export async function POST(req: Request) {
         apiBase: only.apiBase,
         token: only.token,
         employee: only.employee,
-        matches,
+        linkedTenants,
       })
     }
 
@@ -197,6 +214,7 @@ export async function POST(req: Request) {
       return zmaJson({
         mode: "choose_tenant",
         matches,
+        linkedTenants,
       })
     }
 
