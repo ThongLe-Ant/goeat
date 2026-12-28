@@ -69,3 +69,101 @@ export function checkGatewayRateLimit(
     retryAfterSeconds: Math.max(1, Math.ceil((cur.resetAt - now) / 1000)),
   }
 }
+
+// ---- Chống brute-force 4 số cuối SĐT & dò mã NV theo zalo_user_id ----------
+interface FailureState {
+  fails: number
+  lockedUntil: number
+  updatedAt: number
+}
+
+interface ProbeState {
+  codes: Set<string>
+  resetAt: number
+}
+
+const failureStates = new Map<string, FailureState>()
+const probeStates = new Map<string, ProbeState>()
+
+const MAX_PHONE_FAILS = 5
+const LOCKOUT_MS = 15 * 60_000
+const MAX_DISTINCT_CODES_PER_DAY = 5
+const DAY_MS = 24 * 60 * 60_000
+
+export function checkZaloLinkLockout(zaloUserId: string): {
+  locked: boolean
+  retryAfterSeconds: number
+} {
+  const now = Date.now()
+  const st = failureStates.get(zaloUserId)
+  if (!st) return { locked: false, retryAfterSeconds: 0 }
+  if (st.lockedUntil > now) {
+    return {
+      locked: true,
+      retryAfterSeconds: Math.max(1, Math.ceil((st.lockedUntil - now) / 1000)),
+    }
+  }
+  if (now - st.updatedAt > LOCKOUT_MS) {
+    failureStates.delete(zaloUserId)
+  }
+  return { locked: false, retryAfterSeconds: 0 }
+}
+
+export function recordZaloPhoneFailure(zaloUserId: string): {
+  locked: boolean
+  retryAfterSeconds: number
+} {
+  const now = Date.now()
+  if (failureStates.size > 5_000) {
+    for (const [k, v] of failureStates.entries()) {
+      if (now > v.lockedUntil && now - v.updatedAt > LOCKOUT_MS) {
+        failureStates.delete(k)
+      }
+    }
+  }
+  const cur = failureStates.get(zaloUserId)
+  const fails = (cur && now - cur.updatedAt <= LOCKOUT_MS ? cur.fails : 0) + 1
+  const lockedUntil = fails >= MAX_PHONE_FAILS ? now + LOCKOUT_MS : 0
+  failureStates.set(zaloUserId, { fails, lockedUntil, updatedAt: now })
+  return {
+    locked: lockedUntil > now,
+    retryAfterSeconds: lockedUntil > now ? Math.ceil(LOCKOUT_MS / 1000) : 0,
+  }
+}
+
+export function clearZaloLinkGuard(zaloUserId: string): void {
+  failureStates.delete(zaloUserId)
+}
+
+/**
+ * Giới hạn tối đa 5 mã NV khác nhau / 24h cho mỗi tài khoản Zalo.
+ * Thử lại cùng 1 mã (VD nhập thêm 4 số cuối hoặc chọn đơn vị khi trùng mã) KHÔNG tính thêm lượt.
+ */
+export function checkDistinctCodeQuota(
+  zaloUserId: string,
+  rawCode: string
+): { allowed: boolean; retryAfterSeconds: number } {
+  const now = Date.now()
+  if (probeStates.size > 5_000) {
+    for (const [k, v] of probeStates.entries()) {
+      if (now >= v.resetAt) probeStates.delete(k)
+    }
+  }
+  const codeKey = rawCode.trim().toUpperCase()
+  let st = probeStates.get(zaloUserId)
+  if (!st || now >= st.resetAt) {
+    st = { codes: new Set<string>(), resetAt: now + DAY_MS }
+    probeStates.set(zaloUserId, st)
+  }
+  if (st.codes.has(codeKey)) {
+    return { allowed: true, retryAfterSeconds: 0 }
+  }
+  if (st.codes.size >= MAX_DISTINCT_CODES_PER_DAY) {
+    return {
+      allowed: false,
+      retryAfterSeconds: Math.max(1, Math.ceil((st.resetAt - now) / 1000)),
+    }
+  }
+  st.codes.add(codeKey)
+  return { allowed: true, retryAfterSeconds: 0 }
+}

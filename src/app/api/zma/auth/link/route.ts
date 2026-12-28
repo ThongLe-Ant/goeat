@@ -12,8 +12,12 @@
  *   để admin/nhân sự đa chi nhánh chuyển nhánh 1 chạm ngay lập tức.
  */
 import {
+  checkDistinctCodeQuota,
   checkGatewayRateLimit,
+  checkZaloLinkLockout,
+  clearZaloLinkGuard,
   clientIpOf,
+  recordZaloPhoneFailure,
   zmaJson,
   zmaOptionsResponse,
 } from "@/lib/zma-gateway/http"
@@ -167,6 +171,37 @@ export async function POST(req: Request) {
 
   try {
     const identity = await fetchZaloIdentity(accessToken)
+
+    // Chống brute-force 4 số cuối SĐT & đoán mã NV theo từng zalo_user_id.
+    const lock = checkZaloLinkLockout(identity.id)
+    if (lock.locked) {
+      return zmaJson(
+        {
+          code: "TOO_MANY_ATTEMPTS",
+          error:
+            "Bạn nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút hoặc liên hệ HR để hỗ trợ.",
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(lock.retryAfterSeconds) },
+        }
+      )
+    }
+    const probeQuota = checkDistinctCodeQuota(identity.id, employeeCode)
+    if (!probeQuota.allowed) {
+      return zmaJson(
+        {
+          code: "TOO_MANY_ATTEMPTS",
+          error:
+            "Bạn đã thử quá nhiều mã nhân viên trong ngày. Vui lòng liên hệ HR để cấp mã kích hoạt.",
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(probeQuota.retryAfterSeconds) },
+        }
+      )
+    }
+
     const phone = phoneToken
       ? await fetchZaloPhone(accessToken, phoneToken)
       : undefined
@@ -251,6 +286,22 @@ export async function POST(req: Request) {
     }
 
     if (!res.ok) {
+      if (json.code === "PHONE_MISMATCH") {
+        const fail = recordZaloPhoneFailure(identity.id)
+        if (fail.locked) {
+          return zmaJson(
+            {
+              code: "TOO_MANY_ATTEMPTS",
+              error:
+                "Bạn nhập sai quá 5 lần. Tài khoản tạm khóa xác thực 15 phút — vui lòng liên hệ HR để kiểm tra.",
+            },
+            {
+              status: 429,
+              headers: { "Retry-After": String(fail.retryAfterSeconds) },
+            }
+          )
+        }
+      }
       return zmaJson(
         {
           code: json.code,
@@ -263,6 +314,8 @@ export async function POST(req: Request) {
         { status: res.status }
       )
     }
+
+    clearZaloLinkGuard(identity.id)
 
     const pub = toPublicTenant(targetTenant)
     const otherTenants = allTenants.filter((t) => t.id !== targetTenant!.id)
