@@ -1,19 +1,17 @@
 /**
  * POST /api/zma/webhook — Webhook trung tâm nhận sự kiện Zalo Mini App
  * (`user.revoke.consent`, `user.delete.data`) rồi fan-out xoá liên kết Zalo
- * tới TẤT CẢ các backend nhà máy (Spartronics, ZAVN, HAFU...).
+ * tới các đơn vị của app phát sự kiện: app chung → mọi nhà máy, app riêng → đúng đơn vị đó.
  *
  * Bảo mật:
- * - Bắt buộc kiểm chữ ký `X-ZEvent-Signature` (SHA-256(rawBody + secret)) và `appId`.
+ * - Bắt buộc kiểm chữ ký `X-ZEvent-Signature` (SHA-256(rawBody + secret)) bằng khoá của đúng `appId`.
  * - Probe rỗng `{}` hoặc GET/HEAD trả 200 để Zalo kiểm tra kết nối mà không động DB.
  */
 import { createHash, timingSafeEqual } from "node:crypto"
 import { NextResponse } from "next/server"
 
-import {
-  gatewayInternalSecret,
-  getEnabledTenants,
-} from "@/lib/zma-gateway/tenants"
+import { findZmaApp, type ZmaApp } from "@/lib/zma-gateway/apps"
+import { gatewayInternalSecret } from "@/lib/zma-gateway/tenants"
 
 export const dynamic = "force-dynamic"
 
@@ -22,13 +20,6 @@ interface ZaloWebhookPayload {
   appId?: string
   userId?: string
   timestamp?: number
-}
-
-function configuredSecrets(): string[] {
-  return [
-    process.env.ZALO_MINIAPP_API_KEY?.trim(),
-    process.env.ZALO_APP_SECRET?.trim(),
-  ].filter((v): v is string => Boolean(v))
 }
 
 function computeZaloMac(
@@ -41,16 +32,19 @@ function computeZaloMac(
     const val = payload[key]
     if (val === undefined) continue
     content +=
-      typeof val === "object" && val !== null ? JSON.stringify(val) : String(val)
+      typeof val === "object" && val !== null
+        ? JSON.stringify(val)
+        : String(val)
   }
   return createHash("sha256").update(`${content}${secret}`).digest("hex")
 }
 
 function verifySignature(
+  app: ZmaApp,
   payload: Record<string, unknown>,
   signatureHeader: string | null
 ): boolean {
-  const secrets = configuredSecrets()
+  const secrets = [app.webhookKey, app.appSecret].filter(Boolean)
   if (secrets.length === 0 || !signatureHeader) return false
   const provided = signatureHeader.trim().toLowerCase()
   if (!provided) return false
@@ -93,14 +87,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ message: "ok" })
   }
 
-  const sig = req.headers.get("x-zevent-signature")
-  if (!verifySignature(payload as Record<string, unknown>, sig)) {
-    return NextResponse.json({ error: "Invalid signature" }, { status: 401 })
+  const app = findZmaApp(payload.appId)
+  if (!app) {
+    return NextResponse.json({ error: "Invalid appId" }, { status: 401 })
   }
 
-  const configuredAppId = process.env.ZALO_APP_ID?.trim()
-  if (configuredAppId && payload.appId && payload.appId !== configuredAppId) {
-    return NextResponse.json({ error: "Invalid appId" }, { status: 401 })
+  const sig = req.headers.get("x-zevent-signature")
+  if (!verifySignature(app, payload as Record<string, unknown>, sig)) {
+    return NextResponse.json({ error: "Invalid signature" }, { status: 401 })
   }
 
   const event = payload.event?.trim()
@@ -120,9 +114,8 @@ export async function POST(req: Request) {
         { status: 500 }
       )
     }
-    const tenants = getEnabledTenants()
     const results = await Promise.all(
-      tenants.map(async (t) => {
+      app.tenants.map(async (t) => {
         try {
           const res = await fetch(`${t.apiBase}/api/zma/internal/revoke-zalo`, {
             method: "POST",

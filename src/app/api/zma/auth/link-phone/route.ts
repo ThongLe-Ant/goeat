@@ -4,16 +4,14 @@
  * Chỉ được gọi SAU KHI người dùng đã đăng nhập thành công và chủ động chọn
  * "Liên kết tài khoản" trong trang Cá nhân để đồng bộ số điện thoại Zalo với hồ sơ HR.
  */
+import { findAppTenant, requireZmaApp } from "@/lib/zma-gateway/apps"
 import {
   checkGatewayRateLimit,
   clientIpOf,
   zmaJson,
   zmaOptionsResponse,
 } from "@/lib/zma-gateway/http"
-import {
-  findTenantById,
-  gatewayInternalSecret,
-} from "@/lib/zma-gateway/tenants"
+import { gatewayInternalSecret } from "@/lib/zma-gateway/tenants"
 import {
   fetchZaloIdentity,
   fetchZaloPhone,
@@ -50,14 +48,18 @@ export async function POST(req: Request) {
   }
 
   const body = (await req.json().catch(() => null)) as {
+    app_id?: string
     access_token?: string
     phone_token?: string
     tenant_id?: string
   } | null
 
+  const app = requireZmaApp(body?.app_id)
+  if (app instanceof Response) return app
+
   const accessToken = body?.access_token?.trim()
   const phoneToken = body?.phone_token?.trim()
-  const tenant = findTenantById(body?.tenant_id)
+  const tenant = findAppTenant(app, body?.tenant_id ?? app.lockedTenantId)
 
   if (!accessToken || !phoneToken || !tenant) {
     return zmaJson(
@@ -67,8 +69,8 @@ export async function POST(req: Request) {
   }
 
   try {
-    const identity = await fetchZaloIdentity(accessToken)
-    const phone = await fetchZaloPhone(accessToken, phoneToken)
+    const identity = await fetchZaloIdentity(accessToken, app.appSecret)
+    const phone = await fetchZaloPhone(accessToken, phoneToken, app.appSecret)
 
     const res = await fetch(`${tenant.apiBase}/api/zma/internal/link-phone`, {
       method: "POST",

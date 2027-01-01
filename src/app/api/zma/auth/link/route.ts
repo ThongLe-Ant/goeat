@@ -11,6 +11,7 @@
  * - Sau khi liên kết xong, trả thêm `linkedTenants` (tất cả đơn vị mà `zalo_user_id` đã liên kết)
  *   để admin/nhân sự đa chi nhánh chuyển nhánh 1 chạm ngay lập tức.
  */
+import { findAppTenant, requireZmaApp } from "@/lib/zma-gateway/apps"
 import {
   checkDistinctCodeQuota,
   checkGatewayRateLimit,
@@ -22,9 +23,7 @@ import {
   zmaOptionsResponse,
 } from "@/lib/zma-gateway/http"
 import {
-  findTenantById,
   gatewayInternalSecret,
-  getEnabledTenants,
   toPublicTenant,
   type ZmaPublicTenant,
   type ZmaTenantConfig,
@@ -137,12 +136,16 @@ export async function POST(req: Request) {
   }
 
   const body = (await req.json().catch(() => null)) as {
+    app_id?: string
     access_token?: string
     phone_token?: string
     phone_last4?: string
     tenant_id?: string
     employee_code?: string
   } | null
+
+  const app = requireZmaApp(body?.app_id)
+  if (app instanceof Response) return app
 
   const accessToken = body?.access_token?.trim()
   const phoneToken = body?.phone_token?.trim()
@@ -157,20 +160,17 @@ export async function POST(req: Request) {
     )
   }
 
-  const allTenants = getEnabledTenants()
+  const allTenants = app.tenants
   let targetTenant: ZmaTenantConfig | null = null
   if (rawTenantId) {
-    targetTenant = findTenantById(rawTenantId)
+    targetTenant = findAppTenant(app, rawTenantId)
     if (!targetTenant) {
-      return zmaJson(
-        { error: "Đơn vị nhà máy không hợp lệ." },
-        { status: 400 }
-      )
+      return zmaJson({ error: "Đơn vị nhà máy không hợp lệ." }, { status: 400 })
     }
   }
 
   try {
-    const identity = await fetchZaloIdentity(accessToken)
+    const identity = await fetchZaloIdentity(accessToken, app.appSecret)
 
     // Chống brute-force 4 số cuối SĐT & đoán mã NV theo từng zalo_user_id.
     const lock = checkZaloLinkLockout(identity.id)
@@ -203,7 +203,7 @@ export async function POST(req: Request) {
     }
 
     const phone = phoneToken
-      ? await fetchZaloPhone(accessToken, phoneToken)
+      ? await fetchZaloPhone(accessToken, phoneToken, app.appSecret)
       : undefined
 
     // Khi không truyền tenant_id: tự động dò song song các nhà máy (chỉ đọc, không lộ PII).

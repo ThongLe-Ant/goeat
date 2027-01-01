@@ -16,11 +16,7 @@ export class GatewayAuthError extends Error {
     | "ZALO_PHONE_UNAVAILABLE"
     | "GATEWAY_MISCONFIGURED"
   status: number
-  constructor(
-    code: GatewayAuthError["code"],
-    message: string,
-    status = 401
-  ) {
+  constructor(code: GatewayAuthError["code"], message: string, status = 401) {
     super(message)
     this.code = code
     this.status = status
@@ -38,7 +34,9 @@ function graphBaseUrl(): string {
   return custom ? custom.replace(/\/+$/, "") : DEFAULT_GRAPH_BASE
 }
 
-export function normalizeVnPhone(raw: string | null | undefined): string | null {
+export function normalizeVnPhone(
+  raw: string | null | undefined
+): string | null {
   if (!raw) return null
   const digits = raw.replace(/\D/g, "")
   if (digits.length < 9) return null
@@ -77,12 +75,12 @@ async function graphGet<T>(
 }
 
 export async function fetchZaloIdentity(
-  accessToken: string
+  accessToken: string,
+  appSecret: string
 ): Promise<ZaloIdentity> {
-  const secret = process.env.ZALO_APP_SECRET?.trim()
   const headers: Record<string, string> = { access_token: accessToken }
-  if (secret) {
-    headers.appsecret_proof = createHmac("sha256", secret)
+  if (appSecret) {
+    headers.appsecret_proof = createHmac("sha256", appSecret)
       .update(accessToken)
       .digest("hex")
   }
@@ -103,10 +101,10 @@ export async function fetchZaloIdentity(
 
 export async function fetchZaloPhone(
   accessToken: string,
-  phoneToken: string
+  phoneToken: string,
+  appSecret: string
 ): Promise<string> {
-  const secret = process.env.ZALO_APP_SECRET?.trim()
-  if (!secret) {
+  if (!appSecret) {
     throw new GatewayAuthError(
       "GATEWAY_MISCONFIGURED",
       "Máy chủ Gateway chưa cấu hình ZALO_APP_SECRET",
@@ -116,7 +114,7 @@ export async function fetchZaloPhone(
   const data = await graphGet<{ data?: { number?: string } }>("/me/info", {
     access_token: accessToken,
     code: phoneToken,
-    secret_key: secret,
+    secret_key: appSecret,
   })
   const phone = normalizeVnPhone(data.data?.number)
   if (!phone) {

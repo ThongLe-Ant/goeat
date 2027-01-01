@@ -8,6 +8,7 @@
  * - Nếu backend đơn vị trả `404` không có `code` (chưa nâng cấp) thì trả `502 TENANT_NOT_UPGRADED`;
  *   nếu backend trả `429` thì chuyển tiếp nguyên status, `retry_after_seconds` và header `Retry-After`.
  */
+import { findAppTenant, requireZmaApp } from "@/lib/zma-gateway/apps"
 import {
   checkGatewayRateLimit,
   clientIpOf,
@@ -23,9 +24,7 @@ import {
   tenantNotUpgradedResponse,
 } from "@/lib/zma-gateway/internal"
 import {
-  findTenantById,
   gatewayInternalSecret,
-  getEnabledTenants,
   type ZmaTenantConfig,
 } from "@/lib/zma-gateway/tenants"
 import {
@@ -54,19 +53,16 @@ async function sendReportToTenant(
   payload: Record<string, unknown>
 ): Promise<ReportAttempt> {
   try {
-    const res = await fetch(
-      `${tenant.apiBase}/api/zma/internal/link-report`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-zma-gateway-secret": secret,
-        },
-        body: JSON.stringify(payload),
-        cache: "no-store",
-        signal: AbortSignal.timeout(8_000),
-      }
-    )
+    const res = await fetch(`${tenant.apiBase}/api/zma/internal/link-report`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-zma-gateway-secret": secret,
+      },
+      body: JSON.stringify(payload),
+      cache: "no-store",
+      signal: AbortSignal.timeout(8_000),
+    })
     const parsed = await readBackendJson(res)
     if (res.ok) {
       return { kind: "ok" }
@@ -125,6 +121,9 @@ export async function POST(req: Request) {
     )
   }
 
+  const app = requireZmaApp(rawBody.app_id)
+  if (app instanceof Response) return app
+
   const accessToken =
     typeof rawBody.access_token === "string" ? rawBody.access_token.trim() : ""
   const employeeCode =
@@ -141,15 +140,12 @@ export async function POST(req: Request) {
     )
   }
 
-  const allTenants = getEnabledTenants()
+  const allTenants = app.tenants
   let targetTenant: ZmaTenantConfig | null = null
   if (rawTenantId) {
-    targetTenant = findTenantById(rawTenantId)
+    targetTenant = findAppTenant(app, rawTenantId)
     if (!targetTenant) {
-      return zmaJson(
-        { error: "Đơn vị nhà máy không hợp lệ." },
-        { status: 400 }
-      )
+      return zmaJson({ error: "Đơn vị nhà máy không hợp lệ." }, { status: 400 })
     }
   }
 
@@ -158,6 +154,7 @@ export async function POST(req: Request) {
   for (const [k, v] of Object.entries(rawBody)) {
     if (
       k === "access_token" ||
+      k === "app_id" ||
       k === "employee_code" ||
       k === "tenant_id" ||
       k === "zalo_user_id" ||
@@ -176,7 +173,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const identity = await fetchZaloIdentity(accessToken)
+    const identity = await fetchZaloIdentity(accessToken, app.appSecret)
 
     const userRl = checkGatewayRateLimit(`gw:link-report-u:${identity.id}`, {
       windowMs: 60_000,

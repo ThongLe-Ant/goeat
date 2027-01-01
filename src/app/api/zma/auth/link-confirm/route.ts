@@ -8,6 +8,7 @@
  * - Thành công: xoá bộ đếm lỗi SĐT và trả đúng định dạng `/api/zma/auth/link`
  *   (gồm `mode`, `tenant`, `apiBase`, `token`, `employee`, `linkedTenants`, `matches`).
  */
+import { findAppTenant, requireZmaApp } from "@/lib/zma-gateway/apps"
 import {
   checkGatewayRateLimit,
   checkZaloLinkLockout,
@@ -23,9 +24,7 @@ import {
   readBackendJson,
 } from "@/lib/zma-gateway/internal"
 import {
-  findTenantById,
   gatewayInternalSecret,
-  getEnabledTenants,
   toPublicTenant,
   type ZmaTenantConfig,
 } from "@/lib/zma-gateway/tenants"
@@ -61,10 +60,14 @@ export async function POST(req: Request) {
   }
 
   const body = (await req.json().catch(() => null)) as {
+    app_id?: string
     access_token?: string
     confirm_ticket?: string
     tenant_id?: string
   } | null
+
+  const app = requireZmaApp(body?.app_id)
+  if (app instanceof Response) return app
 
   const accessToken = body?.access_token?.trim()
   const confirmTicket = body?.confirm_ticket?.trim()
@@ -80,15 +83,12 @@ export async function POST(req: Request) {
     )
   }
 
-  const allTenants = getEnabledTenants()
+  const allTenants = app.tenants
   let targetTenant: ZmaTenantConfig | null = null
   if (rawTenantId) {
-    targetTenant = findTenantById(rawTenantId)
+    targetTenant = findAppTenant(app, rawTenantId)
     if (!targetTenant) {
-      return zmaJson(
-        { error: "Đơn vị nhà máy không hợp lệ." },
-        { status: 400 }
-      )
+      return zmaJson({ error: "Đơn vị nhà máy không hợp lệ." }, { status: 400 })
     }
   } else {
     // Mini App đôi khi bỏ trống tenant_id nếu không resolve được từ bộ nhớ cục bộ;
@@ -96,7 +96,7 @@ export async function POST(req: Request) {
     // nhưng không broadcast confirm_ticket sang các đơn vị khác để tránh lộ ticket.
     const dotIdx = confirmTicket.indexOf(".")
     if (dotIdx > 0) {
-      targetTenant = findTenantById(confirmTicket.slice(0, dotIdx))
+      targetTenant = findAppTenant(app, confirmTicket.slice(0, dotIdx))
     }
     if (!targetTenant && allTenants.length === 1) {
       targetTenant = allTenants[0]
@@ -113,7 +113,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const identity = await fetchZaloIdentity(accessToken)
+    const identity = await fetchZaloIdentity(accessToken, app.appSecret)
 
     const lock = checkZaloLinkLockout(identity.id)
     if (lock.locked) {

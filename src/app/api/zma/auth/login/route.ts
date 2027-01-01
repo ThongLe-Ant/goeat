@@ -9,6 +9,7 @@
  *     Khớp >1 đơn vị → trả `{ mode: "choose_tenant", matches }` để người dùng chọn.
  *     Không khớp → trả `404 { code: "NEED_LINK", tenants }`.
  */
+import { findAppTenant, requireZmaApp } from "@/lib/zma-gateway/apps"
 import {
   checkGatewayRateLimit,
   clientIpOf,
@@ -16,9 +17,7 @@ import {
   zmaOptionsResponse,
 } from "@/lib/zma-gateway/http"
 import {
-  findTenantById,
   gatewayInternalSecret,
-  getEnabledTenants,
   toPublicTenant,
   type ZmaPublicTenant,
   type ZmaTenantConfig,
@@ -81,7 +80,9 @@ async function resolveOnTenant(
       )
       return { kind: "unavailable", tenantId: tenant.id }
     }
-    const json = (await res.json().catch(() => null)) as ResolveBackendResponse | null
+    const json = (await res
+      .json()
+      .catch(() => null)) as ResolveBackendResponse | null
     if (!json) return { kind: "unavailable", tenantId: tenant.id }
 
     if (json.status === "ok" && json.token && json.employee) {
@@ -147,10 +148,14 @@ export async function POST(req: Request) {
   }
 
   const body = (await req.json().catch(() => null)) as {
+    app_id?: string
     access_token?: string
     phone_token?: string
     tenant_id?: string
   } | null
+
+  const app = requireZmaApp(body?.app_id)
+  if (app instanceof Response) return app
 
   const accessToken = body?.access_token?.trim()
   const phoneToken = body?.phone_token?.trim()
@@ -159,13 +164,15 @@ export async function POST(req: Request) {
   }
 
   try {
-    const identity = await fetchZaloIdentity(accessToken)
+    const identity = await fetchZaloIdentity(accessToken, app.appSecret)
     const phone = phoneToken
-      ? await fetchZaloPhone(accessToken, phoneToken)
+      ? await fetchZaloPhone(accessToken, phoneToken, app.appSecret)
       : undefined
 
-    const allTenants = getEnabledTenants()
-    const preferred = body?.tenant_id ? findTenantById(body.tenant_id) : null
+    const allTenants = app.tenants
+    const preferred = body?.tenant_id
+      ? findAppTenant(app, body.tenant_id)
+      : null
 
     // Luôn dò song song tất cả các đơn vị để giữ đầy đủ danh sách đơn vị đã liên kết
     // cho nhân sự/admin đa chi nhánh (tránh lỗi bị kẹt ở 1 đơn vị khi đã lưu tenant_id).
@@ -264,8 +271,7 @@ export async function POST(req: Request) {
     return zmaJson(
       {
         code: "NEED_LINK",
-        error:
-          "Chọn đơn vị nhà máy và nhập mã nhân viên để xác thực hồ sơ.",
+        error: "Chọn đơn vị nhà máy và nhập mã nhân viên để xác thực hồ sơ.",
         tenants: allTenants.map(toPublicTenant),
         zalo_profile: {
           name: identity.name,

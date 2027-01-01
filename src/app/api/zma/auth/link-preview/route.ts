@@ -9,6 +9,7 @@
  * - Gọi `POST {apiBase}/api/zma/internal/link-preview`, trả nguyên kết quả preview
  *   và bổ sung `tenant` (dạng public tenant) + `apiBase`. KHÔNG BAO GIỜ ghi liên kết ở bước này.
  */
+import { findAppTenant, requireZmaApp } from "@/lib/zma-gateway/apps"
 import {
   checkDistinctCodeQuota,
   checkGatewayRateLimit,
@@ -28,9 +29,7 @@ import {
   tenantNotUpgradedResponse,
 } from "@/lib/zma-gateway/internal"
 import {
-  findTenantById,
   gatewayInternalSecret,
-  getEnabledTenants,
   toPublicTenant,
   type ZmaTenantConfig,
 } from "@/lib/zma-gateway/tenants"
@@ -66,11 +65,15 @@ export async function POST(req: Request) {
   }
 
   const body = (await req.json().catch(() => null)) as {
+    app_id?: string
     access_token?: string
     employee_code?: string
     tenant_id?: string
     phone_last4?: string
   } | null
+
+  const app = requireZmaApp(body?.app_id)
+  if (app instanceof Response) return app
 
   const accessToken = body?.access_token?.trim()
   const employeeCode = body?.employee_code?.trim()
@@ -84,20 +87,17 @@ export async function POST(req: Request) {
     )
   }
 
-  const allTenants = getEnabledTenants()
+  const allTenants = app.tenants
   let targetTenant: ZmaTenantConfig | null = null
   if (rawTenantId) {
-    targetTenant = findTenantById(rawTenantId)
+    targetTenant = findAppTenant(app, rawTenantId)
     if (!targetTenant) {
-      return zmaJson(
-        { error: "Đơn vị nhà máy không hợp lệ." },
-        { status: 400 }
-      )
+      return zmaJson({ error: "Đơn vị nhà máy không hợp lệ." }, { status: 400 })
     }
   }
 
   try {
-    const identity = await fetchZaloIdentity(accessToken)
+    const identity = await fetchZaloIdentity(accessToken, app.appSecret)
 
     // Chống brute-force 4 số cuối SĐT & đoán mã NV theo từng zalo_user_id.
     const lock = checkZaloLinkLockout(identity.id)

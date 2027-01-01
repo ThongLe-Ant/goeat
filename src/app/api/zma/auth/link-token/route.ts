@@ -7,6 +7,7 @@
  *   (tiêu thụ nguyên tử 1 lần dùng, lưu SHA-256 hash).
  * - Trả session + đầy đủ `linkedTenants`.
  */
+import { findAppTenant, requireZmaApp } from "@/lib/zma-gateway/apps"
 import {
   checkGatewayRateLimit,
   clientIpOf,
@@ -16,7 +17,6 @@ import {
 import {
   findTenantById,
   gatewayInternalSecret,
-  getEnabledTenants,
   toPublicTenant,
   type ZmaPublicTenant,
   type ZmaTenantConfig,
@@ -85,9 +85,13 @@ export async function POST(req: Request) {
   }
 
   const body = (await req.json().catch(() => null)) as {
+    app_id?: string
     access_token?: string
     link_token?: string
   } | null
+
+  const app = requireZmaApp(body?.app_id)
+  if (app instanceof Response) return app
 
   const accessToken = body?.access_token?.trim()
   const linkToken = body?.link_token?.trim()
@@ -103,8 +107,20 @@ export async function POST(req: Request) {
 
   const dotIdx = linkToken.indexOf(".")
   const tenantPrefix = dotIdx > 0 ? linkToken.slice(0, dotIdx) : ""
-  const targetTenant = findTenantById(tenantPrefix)
+  const targetTenant = findAppTenant(app, tenantPrefix)
   if (!targetTenant) {
+    // Quét mã của đơn vị khác trong app riêng: nói rõ phải mở app nào, không đụng tới mã.
+    const owner = findTenantById(tenantPrefix)
+    if (owner) {
+      return zmaJson(
+        {
+          code: "LINK_TOKEN_WRONG_APP",
+          tenant_id: owner.id,
+          error: `Mã này dành cho ${owner.shortName}. Vui lòng mở ứng dụng GoEat ${owner.shortName} để kích hoạt.`,
+        },
+        { status: 409 }
+      )
+    }
     return zmaJson(
       {
         code: "LINK_TOKEN_INVALID",
@@ -115,7 +131,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const identity = await fetchZaloIdentity(accessToken)
+    const identity = await fetchZaloIdentity(accessToken, app.appSecret)
     const userRl = checkGatewayRateLimit(`gw:link-token-u:${identity.id}`, {
       windowMs: 60_000,
       max: 10,
@@ -173,9 +189,7 @@ export async function POST(req: Request) {
     }
 
     const pub = toPublicTenant(targetTenant)
-    const otherTenants = getEnabledTenants().filter(
-      (t) => t.id !== targetTenant.id
-    )
+    const otherTenants = app.tenants.filter((t) => t.id !== targetTenant.id)
     const otherChecks = await Promise.all(
       otherTenants.map(async (t) =>
         (await isLinkedOnTenant(t, secret, identity.id))
